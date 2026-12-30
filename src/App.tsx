@@ -3,6 +3,7 @@ import { ws } from './lib/realtime';
 import { api, setAuthToken } from './lib/api';
 import CompetitionHub from './CompetitionHub';
 import Store from './Store';
+import AuroraFC from './AuroraFC';
 import {
   ArrowRight,
   Bot,
@@ -384,7 +385,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [competitionOpen, setCompetitionOpen] = useState(false);
-  const [activePage, setActivePage] = useState<'home' | 'play' | 'store'>('home');
+  const [activePage, setActivePage] = useState<'home' | 'play' | 'store' | 'football'>('home');
   const [competitionTab, setCompetitionTab] = useState<'tournaments' | 'rankings' | 'profile' | 'watch' | 'replay' | 'friends' | 'season' | 'connect'>('tournaments');
   const [boardAppearance, setBoardAppearance] = useState<'classic' | 'premium'>('classic');
   const [callMinimized, setCallMinimized] = useState(false);
@@ -1264,6 +1265,7 @@ export default function App() {
           <nav className="primary-nav" aria-label="Main navigation">
             <button className={activePage === 'home' && !competitionOpen ? 'nav-current' : ''} onClick={() => { setCompetitionOpen(false); setActivePage('home'); }}>Home</button>
             <button className={activePage === 'play' && !competitionOpen ? 'nav-current' : ''} onClick={() => { setCompetitionOpen(false); setActivePage('play'); }}>Play</button>
+            <button className={activePage === 'football' && !competitionOpen ? 'nav-current' : ''} onClick={() => { setCompetitionOpen(false); setActivePage('football'); }}>AURORA FC</button>
             <button className={competitionOpen && competitionTab === 'tournaments' ? 'nav-current' : ''} onClick={() => openCompetition('tournaments')}>Tournaments</button>
             <button className={activePage === 'store' && !competitionOpen ? 'nav-current' : ''} onClick={() => { setCompetitionOpen(false); setActivePage('store'); }}>Store</button>
             <button onClick={() => openCompetition('friends')}>Friends</button>
@@ -1457,6 +1459,7 @@ export default function App() {
             </span>
           </div>
         </section> : null}
+        {!competitionOpen && activePage === 'football' ? <AuroraFC onBack={() => setActivePage('home')} /> : null}
         {!competitionOpen && activePage === 'store' ? <Store playerId={playerId} onBack={() => setActivePage('home')} /> : null}
         <footer className="landing-footer">
           LUDO LIVE <span>•</span> FRIENDS MAKE THE GAME
