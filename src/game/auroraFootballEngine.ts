@@ -1,0 +1,167 @@
+import { Match } from '../../vendor/open-clutch-xi/src/sim/match';
+import { FORMATIONS, type Difficulty, type Formation } from '../../vendor/open-clutch-xi/src/sim/config';
+import { emptyInput } from '../../vendor/open-clutch-xi/src/sim/human';
+
+export type AuroraDifficulty = 'Amateur' | 'Pro' | 'World Class';
+export type AuroraFormation = '4-3-3' | '4-4-2';
+
+export interface AuroraCommand {
+  moveX?: number;
+  moveZ?: number;
+  sprint?: boolean;
+  pass?: boolean;
+  shoot?: boolean;
+  tackle?: boolean;
+}
+
+export interface AuroraPlayer {
+  id: number;
+  name: string;
+  side: 'home' | 'away';
+  role: string;
+  number: number;
+  x: number;
+  y: number;
+  height: number;
+  speed: number;
+  animation: number;
+}
+
+export interface AuroraSnapshot {
+  players: AuroraPlayer[];
+  ball: { x: number; y: number; height: number };
+  score: [number, number];
+  minute: number;
+  possession: 'home' | 'away';
+  selectedPlayer: number;
+  phase: string;
+  finished: boolean;
+  events: { minute: number; text: string }[];
+}
+
+const FIXED_DT = 1 / 120;
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
+function mapDifficulty(value: AuroraDifficulty): Difficulty {
+  if (value === 'Amateur') return 'easy';
+  if (value === 'World Class') return 'hard';
+  return 'medium';
+}
+
+export class AuroraFootballEngine {
+  private match: Match;
+  private feed: { minute: number; text: string }[] = [];
+
+  constructor(difficulty: AuroraDifficulty = 'Pro', formation: AuroraFormation = '4-4-2') {
+    const available = FORMATIONS['11v11'];
+    const chosen = available.find((item) => item.name === formation) ?? available[1];
+    const ordered: Formation[] = [...available.filter((item) => item !== chosen), chosen];
+    FORMATIONS['11v11'] = ordered;
+    try {
+      this.match = new Match({
+        mode: 'match',
+        format: '11v11',
+        difficulty: mapDifficulty(difficulty),
+        duration: 90,
+        seed: 20261230,
+        replays: false,
+        autoSwitch: true,
+        aiOnly: false,
+        teamNames: ['NOVARIS FC', 'RIVALS FC'],
+        rules: 'standard',
+      });
+    } finally {
+      FORMATIONS['11v11'] = available;
+    }
+
+    this.feed.push({ minute: 0, text: 'Open Clutch XI simulation ready. Kick-off.' });
+    this.match.events.on('goal', (event) => {
+      this.pushEvent(event.team === 0 ? 'GOAL! NOVARIS FC scores.' : 'GOAL! RIVALS FC scores.');
+    });
+    this.match.events.on('decision', (event) => this.pushEvent(event.text));
+    this.match.events.on('humanKick', (event) => {
+      const action = event.kind === 'shot' ? 'shoots' : event.kind === 'pass' ? 'passes' : 'plays the ball';
+      this.pushEvent('NOVARIS FC player ' + (event.playerId + 1) + ' ' + action + '.');
+    });
+    this.match.events.on('fullTime', (event) => {
+      this.pushEvent('Full time: ' + event.score[0] + '–' + event.score[1] + '.');
+    });
+  }
+
+  private pushEvent(text: string): void {
+    this.feed.unshift({ minute: Math.floor(this.match.minute), text });
+    this.feed = this.feed.slice(0, 8);
+  }
+
+  selectPlayer(id: number): void {
+    const player = this.match.world.players[id];
+    if (player && player.team === 0 && !player.sentOff) this.match.setHuman(id);
+  }
+
+  advance(command: AuroraCommand = {}, steps = 1): AuroraSnapshot {
+    const count = clamp(Math.floor(steps), 1, 24);
+    for (let index = 0; index < count; index += 1) {
+      const input = emptyInput();
+      input.move.x = clamp(command.moveX ?? 0, -1, 1);
+      input.move.z = clamp(command.moveZ ?? 0, -1, 1);
+      input.sprint = Boolean(command.sprint);
+      input.passOnPress = true;
+      input.shotOnPress = true;
+      input.defendScheme = 'direct';
+
+      if (index === 0 && command.pass) {
+        input.buttons.pass.pressed = true;
+        input.buttons.pass.down = true;
+      }
+      if (index === 0 && command.shoot) {
+        input.buttons.shoot.pressed = true;
+        input.buttons.shoot.down = true;
+      }
+      if (index === 0 && command.tackle) {
+        input.buttons.tackle.pressed = true;
+        input.buttons.tackle.down = true;
+      }
+      this.match.step(FIXED_DT, input);
+    }
+    return this.snapshot();
+  }
+
+  snapshot(): AuroraSnapshot {
+    const pitch = this.match.pitch;
+    const players = this.match.world.players.map((player) => ({
+      id: player.id,
+      name: player.name,
+      side: player.team === 0 ? 'home' as const : 'away' as const,
+      role: player.role,
+      number: player.number,
+      x: clamp(50 + (player.pos.z / pitch.width) * 100, 2, 98),
+      y: clamp(50 - (player.pos.x / pitch.length) * 100, 2, 98),
+      height: player.y,
+      speed: player.speed,
+      animation: player.anim,
+    }));
+    const ball = this.match.world.ball;
+    return {
+      players,
+      ball: {
+        x: clamp(50 + (ball.pos.z / pitch.width) * 100, 2, 98),
+        y: clamp(50 - (ball.pos.x / pitch.length) * 100, 2, 98),
+        height: ball.pos.y,
+      },
+      score: [this.match.score[0], this.match.score[1]],
+      minute: Math.floor(this.match.minute),
+      possession: this.match.world.possessionTeam === 1 ? 'away' : 'home',
+      selectedPlayer: this.match.humanId ?? 1,
+      phase: this.match.phase,
+      finished: this.match.phase === 'fullTime',
+      events: [...this.feed],
+    };
+  }
+}
+
+export function createAuroraFootballEngine(
+  difficulty: AuroraDifficulty = 'Pro',
+  formation: AuroraFormation = '4-4-2',
+): AuroraFootballEngine {
+  return new AuroraFootballEngine(difficulty, formation);
+}
