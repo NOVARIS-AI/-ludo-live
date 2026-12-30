@@ -40,16 +40,19 @@ These are candidate integrations, not claims that upstream projects have already
 
 ## Migration plan
 
-### Phase 1 — Audit and compatibility
-- Pin upstream repositories to reviewed commit SHAs.
-- Inspect source layout, dependencies, browser support, mobile performance and licences.
-- Map upstream simulation types to AURORA FC's current player, ball, event and match state.
-- Record all reused files and modifications in a provenance manifest.
+### Phase 1 — Audit and compatibility (initial pass complete)
+- Pinned Open Clutch XI at commit `9760ac92ff9298946f8520c92ea006dfa530d2e9` as `vendor/open-clutch-xi`.
+- Confirmed the upstream project is EPL-2.0 and recorded provenance in `THIRD_PARTY_NOTICES.md`.
+- Added recursive submodule checkout to CI and Cloudflare deployment workflows.
+- Added `src/game/auroraFootballEngine.ts` as the AURORA FC input/state adapter.
+- FIFACHER remains reference-only because its licence was not confirmed; no code or assets were copied.
 
-### Phase 2 — Adopt football simulation
-- Port/adapt the Open Clutch XI simulation boundary behind an AURORA FC adapter.
-- Replace random movement, random possession changes and random goals with deterministic match logic.
-- Add headless tests for movement, passing, shooting, offside/fouls where supported, scoring, clock and match completion.
+### Phase 2 — Adopt football simulation (first integration pass complete; validation pending)
+- Connected the AURORA FC match UI to the upstream `Match` class for 11v11 play.
+- Routed pass, shot, tackle and movement/sprint commands through the upstream human-input interface.
+- Mapped upstream player, ball, score, possession, match-clock and event state into the AURORA FC presentation model.
+- Replaced the previous random movement, possession changes and random goals with the upstream deterministic simulation.
+- Automated build and type-check results are still pending; do not treat the integration as validated until CI completes.
 
 ### Phase 3 — Physics
 - Integrate Jolt behind a PhysicsWorld interface.
