@@ -44,3 +44,21 @@ Wrangler declares SQLite-backed Durable Object classes `LudoRoom`, `RealtimeHub`
 
 ## Browser security configuration
 The Worker intentionally does not use wildcard CORS. The checked-in Wrangler default permits only local Vite development at `http://localhost:5173`. Before publishing the Pages frontend, set the Worker `ALLOWED_ORIGIN` variable to the exact deployed Pages origin (comma-separated exact origins only if multiple frontends are intentionally supported). WebSocket connections enforce the same allowlist. A production deployment with the local-only default will correctly reject the Pages site until this value is changed.
+
+## AURORA FC — experimental 3D football mode
+
+Ludo Live now includes an isolated **AURORA FC** exhibition prototype, reachable from the new AURORA FC navigation item. It is intentionally kept separate from Ludo rooms, player records, matchmaking, tournaments and Durable Object APIs, so the existing Ludo experience is not replaced.
+
+### Current prototype
+- Three.js 3D pitch, centre circle, penalty areas and goals.
+- 22 procedural player figures arranged as two 11-player teams.
+- Keyboard movement (WASD / arrow keys) and a kick action.
+- Touch-friendly directional controls and a kick button on mobile.
+- Basic ball motion, boundary response, goals and a local exhibition score.
+- Responsive game viewport with a reduced pixel-ratio cap for mobile devices.
+
+### Important scope note
+This is an early playable rendering and input prototype, not a completed DLS/eFootball-scale game. The players are procedural placeholders, not licensed or rigged player assets. Match rules, proper team tactics, goalkeeper logic, skeletal animation, Jolt-based collision physics, career mode, saves, commentary, replay and online football matchmaking are not implemented in this first integration. The exhibition score and clock are local to the browser and are not persisted or synchronized.
+
+The next engineering passes should add a fixed-step deterministic simulation, tested ball/player collision and Jolt integration, role-based 11v11 AI, proper player animation assets, football rules and restart states, then a separate server-authoritative football match protocol. Do not reuse the Ludo room state model for football simulation.
+
