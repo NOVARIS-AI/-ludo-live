@@ -1,0 +1,3 @@
+[submodule "vendor/open-clutch-xi"]
+	path = vendor/open-clutch-xi
+	url = https://github.com/chrisguindon/open-clutch-xi.git
