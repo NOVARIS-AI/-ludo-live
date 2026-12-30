@@ -1,22 +1,56 @@
 # AURORA FC — World Football
-AURORA FC is an original DLS-style mobile football game project: it aims for the accessible 11v11 match flow, squad building, progression and tournament experience associated with Dream League Soccer, while using original branding, UI, code and assets. It is not a copy of DLS proprietary source, art, teams or licensed content. Development takes place on the `aurora-fc-migration` branch. The former Ludo Live `main` branch is untouched.
+
+AURORA FC is an original DLS-style mobile football game project. It aims for the accessible 11v11 match flow, squad building, progression and tournament experience associated with Dream League Soccer, while using original branding, UI, club identities and game-specific assets. It does not copy DLS proprietary source, art, teams or licensed content.
+
+Development takes place on the `aurora-fc-migration` branch. The former Ludo Live `main` branch is untouched.
+
+## Open-source engine foundations
+
+AURORA FC is being assembled from established open-source foundations rather than rebuilding every engine subsystem:
+
+- **Football simulation, AI, rules and ball physics:** Open Clutch XI, pinned as a Git submodule at `vendor/open-clutch-xi`, commit `9760ac92ff9298946f8520c92ea006dfa530d2e9`. It provides a deterministic 120 Hz simulation, 11v11 rules, utility-based team AI, ball physics, and human input commands. Its source is EPL-2.0; see `THIRD_PARTY_NOTICES.md` and the upstream licence.
+- **3D renderer:** Three.js in the AURORA FC presentation layer. The renderer consumes simulation snapshots; it does not decide match outcomes.
+- **FIFACHER:** reference-only for presentation ideas until its source licence is confirmed. No FIFACHER code or assets are copied.
+- **Physics decision:** do not add Jolt on top of Open Clutch XI's existing ball physics. That would create competing physics authorities. Re-evaluate Jolt only if we deliberately replace the upstream ball-physics subsystem behind a single adapter.
+
+The adapter in `src/game/auroraFootballEngine.ts` maps the upstream match state to AURORA FC's UI and 3D presentation.
 
 ## Current implementation
-- Replaced the Ludo frontend entry experience with an original football match-centre interface.
-- 22-player, 11-a-side tactical pitch with selectable players and a moving ball.
-- Match clock, scoreline, kick-off/pause/reset, speed control and match feed.
-- Formation selector (4-3-3, 4-4-2, 3-5-2) and AI difficulty selector.
-- Responsive mobile layout and squad-management view.
-- Added an interactive Three.js 3D match world with stadium stands, goals, pitch markings, floodlights, crowd placeholders, 22 procedural player rigs, running animation and orbit/zoom camera.
-- Added on-pitch pass, shoot and sprint prototype controls.
 
-## Honest build status
-This is the first migration milestone: a browser-based match simulation prototype. It is **not yet the finished 3D football game**. The current branch does not yet include the previously developed GLB player/stadium assets, skeletal animation, Jolt physics integration, authoritative 11v11 football rules, career persistence, multiplayer, or real-device QA. The match movement is a lightweight presentation simulation, not production football AI. Those are subsequent engineering milestones and must be implemented and tested before calling this release complete.
+- Original AURORA FC match-centre interface and responsive layout.
+- 22-player, 11-a-side match driven by the Open Clutch XI simulation rather than random player movement or random goals.
+- Upstream AI, match phases, scoring, standard 11v11 rules and ball physics.
+- Fixed-step 120 Hz simulation advanced independently from the React rendering interval.
+- Player selection, pass, shoot and sprint commands routed through the simulation's human input interface.
+- Formation selection for 4-3-3 and 4-4-2, with Amateur, Pro and World Class difficulty mapping.
+- Three.js presentation scene with stadium stands, goals, pitch markings, floodlights, crowd placeholders, procedural player rigs and camera controls.
 
-## Development
+## Remaining work
+
+This is an integration milestone, not a finished DLS-style game. The current Three.js presentation still uses procedural player rigs and does not yet consume the upstream skeletal animation clips. The current mobile controls are basic action buttons; a proper analogue joystick, contextual actions, substitutions, full career progression, transfers, tournaments, licensed asset review, performance scaling and real Android-device QA remain future work.
+
+The Open Clutch XI source is pinned as a Git submodule. GitHub Actions checks out submodules recursively so the imported simulation source is present during builds.
+
+## Build and development
+
+Use Node.js 22 or newer.
+
 ```bash
+git clone --recurse-submodules https://github.com/NOVARIS-AI/-ludo-live.git
+cd -ludo-live
+git checkout aurora-fc-migration
 npm install
 npm run dev
 npm run build
 npm run typecheck
 ```
+
+If the repository was already cloned without submodules, run:
+
+```bash
+git submodule update --init --recursive
+```
+
+## Licensing and attribution
+
+Open Clutch XI is Copyright (c) 2026 Christopher Guindon and is licensed under EPL-2.0. Its source is included as a pinned submodule, not copied into AURORA FC files. Preserve the upstream licence and notices when distributing builds. See `THIRD_PARTY_NOTICES.md` for provenance.
