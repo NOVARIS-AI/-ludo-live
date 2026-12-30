@@ -49,7 +49,7 @@ function mapDifficulty(value: AuroraDifficulty): Difficulty {
 }
 
 export class AuroraFootballEngine {
-  private match: Match;
+  private match!: Match;
   private feed: { minute: number; text: string }[] = [];
 
   constructor(difficulty: AuroraDifficulty = 'Pro', formation: AuroraFormation = '4-4-2') {
