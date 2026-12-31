@@ -12,6 +12,7 @@ export default function MobileControls({ onInputChange, onAction, leftHanded, on
   const pad = useRef<HTMLDivElement>(null);
   const pointer = useRef<number | null>(null);
   const movement = useRef({ moveX: 0, moveZ: 0 });
+  const sprintHeld = useRef(false);
   const [stick, setStick] = useState({ x: 0, y: 0 });
 
   const updateStick = (clientX: number, clientY: number) => {
@@ -32,7 +33,7 @@ export default function MobileControls({ onInputChange, onAction, leftHanded, on
     const moveZ = Math.max(-1, Math.min(1, y * normalized));
     setStick({ x, y });
     movement.current = { moveX, moveZ };
-    onInputChange({ moveX, moveZ, sprint: false });
+    onInputChange({ moveX, moveZ, sprint: sprintHeld.current });
   };
 
   const releaseStick = () => {
@@ -72,7 +73,7 @@ export default function MobileControls({ onInputChange, onAction, leftHanded, on
           <button className="touch-shoot" onClick={() => onAction('shoot')}>SHOOT</button>
         </div>
         <div className="touch-action-row">
-          <button className="touch-sprint" onPointerDown={() => onInputChange({ ...movement.current, sprint: true })} onPointerUp={() => onInputChange({ ...movement.current, sprint: false })} onPointerCancel={() => onInputChange({ ...movement.current, sprint: false })}>SPRINT</button>
+          <button className="touch-sprint" onPointerDown={() => { sprintHeld.current = true; onInputChange({ ...movement.current, sprint: true }); }} onPointerUp={() => { sprintHeld.current = false; onInputChange({ ...movement.current, sprint: false }); }} onPointerCancel={() => { sprintHeld.current = false; onInputChange({ ...movement.current, sprint: false }); }}>SPRINT</button>
           <button className="touch-tackle" onClick={() => onAction('tackle')}>TACKLE</button>
         </div>
       </div>
