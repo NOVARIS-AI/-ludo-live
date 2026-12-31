@@ -284,6 +284,11 @@ export class AuroraFootballEngine {
     }
   }
 
+  private isReplayPhase(): boolean {
+    // Match.step() can transition the phase; isolate the check from loop narrowing.
+    return (this.match.phase as string) === 'replay';
+  }
+
   private pushEvent(text: string): void {
     this.feed.unshift({ minute: Math.floor(this.match.minute), text });
     this.feed = this.feed.slice(0, 8);
@@ -338,7 +343,7 @@ export class AuroraFootballEngine {
       this.replayCaptureAccumulator += FIXED_DT;
       while (this.replayCaptureAccumulator >= 1 / 30) {
         this.replayCaptureAccumulator -= 1 / 30;
-        if (this.match.phase !== 'replay') this.replayBuffer.push(this.snapshot());
+        if (!this.isReplayPhase()) this.replayBuffer.push(this.snapshot());
       }
       if (index === 0 && command.skillMove) {
         (this.match.world as typeof this.match.world & { auroraSkillMove?: AuroraSkillMove }).auroraSkillMove = undefined;
