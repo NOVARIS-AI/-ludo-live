@@ -75,3 +75,8 @@ AURORA FC now adapts the pinned TeamBrain profile and formation shape through ba
 ## Stage 6 — Individual Football Intelligence
 
 Players now receive deterministic, attribute-derived identities (such as creator, box-to-box, ball-playing defender, poacher and wide runner). These profiles apply small bounded differences to on-ball/off-ball movement intent and execution quality while preserving the upstream TeamBrain as the authority for tactical choices. See [Individual Player Intelligence](docs/INDIVIDUAL_PLAYER_INTELLIGENCE.md). The previous mobile skill-action TypeScript union has also been corrected.
+
+
+## Stage 7 — Opponent Intelligence
+
+A match-local opponent model observes kick types and pitch channels, waits for sufficient evidence, then adapts defensive width, depth, pressing and marking to recurring wide, central, direct, through-ball or shooting tendencies. It is deterministic, event-driven and keeps Open Clutch XI as the authoritative simulation. See [Opponent Intelligence](docs/OPPONENT_INTELLIGENCE.md).
