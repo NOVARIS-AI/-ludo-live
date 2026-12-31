@@ -33,3 +33,6 @@
 @media(max-width:560px){.touch-controls{min-height:218px}.touch-actions{max-width:none}.touch-actions button{min-height:34px}.touch-actions .touch-switch{min-height:25px}.touch-actions .touch-skill{min-height:42px}.touch-skill small{font-size:6px}}
 
 @media(min-width:851px){.field-actions>div{flex-wrap:wrap;justify-content:flex-end}.field-actions>div button{padding:9px 11px}}
+
+/* Stage 2: player personality ratings and visible attribute comparison */
+.attribute-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;padding:4px 0 12px}.attribute-item{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 8px}.attribute-item span{font-size:7px;letter-spacing:1px;color:#91a393;font-weight:800}.attribute-item>b{font-size:8px;color:#dcebd9;font-variant-numeric:tabular-nums}.attribute-track{grid-column:1/-1;height:5px;background:#ffffff14;border-radius:8px;overflow:hidden}.attribute-track i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#6cbd56,#b8ed7b)}.squad-row em{white-space:nowrap}@media(max-width:560px){.attribute-grid{gap:8px 10px}.attribute-item span{font-size:6px}}
