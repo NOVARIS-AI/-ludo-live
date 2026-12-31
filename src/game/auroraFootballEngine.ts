@@ -5,6 +5,8 @@ import { installPlayerAttributeEffects, type AuroraSkillMove, type PlayerAttribu
 import { deriveAuroraTacticalProfile, type AuroraTacticalMode } from './auroraTacticalAI';
 import { applyOpponentResponse, AuroraOpponentModel, type AuroraOpponentThreat } from './auroraOpponentIntelligence';
 import { deriveTeamCoordination, type AuroraCoordinationMode } from './auroraTeamCoordination';
+import { deriveMatchIntelligence, type AuroraMatchThreatLevel } from './auroraMatchIntelligence';
+import { deriveGameManagement, type AuroraGamePlan } from './auroraGameManagement';
 
 export type AuroraDifficulty = 'Amateur' | 'Pro' | 'World Class';
 export type AuroraFormation = '4-3-3' | '4-4-2';
@@ -70,6 +72,8 @@ export class AuroraFootballEngine {
   private readonly opponentModels: [AuroraOpponentModel, AuroraOpponentModel] = [new AuroraOpponentModel(), new AuroraOpponentModel()];
   private opponentThreats: [AuroraOpponentThreat, AuroraOpponentThreat] = ['balanced', 'balanced'];
   private coordinationModes: [AuroraCoordinationMode, AuroraCoordinationMode] = ['support', 'support'];
+  private matchThreatLevels: [AuroraMatchThreatLevel, AuroraMatchThreatLevel] = ['quiet', 'quiet'];
+  private gamePlans: [AuroraGamePlan, AuroraGamePlan] = ['balanced', 'balanced'];
 
   constructor(difficulty: AuroraDifficulty = 'Pro', formation: AuroraFormation = '4-4-2') {
     const available = FORMATIONS['11v11'];
@@ -170,8 +174,45 @@ export class AuroraFootballEngine {
         ballSide: world.ball.pos.z / (world.pitch.width / 2),
         averageStamina,
       });
-      this.match.brains[team].profile = coordination.profile;
-      this.match.brains[team].formation = coordination.formation;
+      const matchRead = deriveMatchIntelligence(coordination.profile, coordination.formation, {
+        possession: world.possessionTeam === team,
+        ballProgress,
+        ballSide: world.ball.pos.z / (world.pitch.width / 2),
+        ballHeight: world.ball.pos.y,
+        opponentThreat: opponentResponse.threat,
+      });
+      const gameManagement = deriveGameManagement(matchRead.profile, matchRead.formation, {
+        minute: this.match.minute,
+        goalsFor,
+        goalsAgainst,
+        averageStamina,
+        possession: world.possessionTeam === team,
+        ballProgress,
+      });
+      this.match.brains[team].profile = gameManagement.profile;
+      this.match.brains[team].formation = gameManagement.formation;
+      if (announce && matchRead.intelligence.level !== this.matchThreatLevels[team] && this.match.phase === 'playing') {
+        const club = team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
+        const descriptions: Record<AuroraMatchThreatLevel, string> = {
+          quiet: 'has reduced its defensive alert level.',
+          building: 'is reading an approaching attacking threat.',
+          danger: 'has entered high-alert defensive shape.',
+        };
+        this.pushEvent(club + ' ' + descriptions[matchRead.intelligence.level]);
+      }
+      this.matchThreatLevels[team] = matchRead.intelligence.level;
+      if (announce && gameManagement.plan !== this.gamePlans[team] && this.match.phase === 'playing') {
+        const club = team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
+        const planMessages: Record<AuroraGamePlan, string> = {
+          balanced: 'returns to its balanced match plan.',
+          'protect-lead': 'manages the lead with a lower-risk match plan.',
+          'chase-goal': 'increases its attacking risk to chase the result.',
+          'conserve-energy': 'reduces pressing intensity to conserve squad energy.',
+          'sustain-pressure': 'sustains pressure while energy levels allow.',
+        };
+        this.pushEvent(club + ' ' + planMessages[gameManagement.plan]);
+      }
+      this.gamePlans[team] = gameManagement.plan;
       if (announce && coordination.mode !== this.coordinationModes[team] && this.match.phase === 'playing') {
         const club = team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
         const coordinationMessages: Record<AuroraCoordinationMode, string> = {
