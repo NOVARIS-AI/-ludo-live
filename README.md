@@ -24,11 +24,12 @@ The adapter in `src/game/auroraFootballEngine.ts` maps the upstream match state 
 - Player selection, pass, shoot and sprint commands routed through the simulation's human input interface.
 - Formation selection for 4-3-3 and 4-4-2, with Amateur, Pro and World Class difficulty mapping.
 - Three.js presentation scene with stadium stands, goals, pitch markings, floodlights, crowd placeholders and camera controls.
-- CC0 Quaternius skinned player body loaded from the pinned Open Clutch XI asset bundle, with real skeletal idle/jog locomotion clips from its CC0 animation library; procedural rigs remain as a graceful fallback.
+- CC0 Quaternius skinned player bodies with original AURORA FC home/away kit overlays, player numbers and kit pieces bound to the character skeleton.
+- Skeletal locomotion blends across idle, walk, jog and sprint clips, with additional upstream action clips mapped to slide, stumble, goalkeeper dive, throw-in, celebration and recovery states; procedural rigs remain as a graceful fallback.
 
 ## Remaining work
 
-This is an integration milestone, not a finished DLS-style game. The Three.js presentation now loads the upstream CC0 skinned player body and blends real idle/jog skeletal clips according to simulation movement. The procedural rigs remain as a fallback if asset loading fails. Team-specific kit materials, hair/appearance variation, action-specific kick/tackle/keeper layers and detailed stadium asset integration are still future work. The current mobile controls are basic action buttons; a proper analogue joystick, contextual actions, substitutions, full career progression, transfers, tournaments, licensed asset review, performance scaling and real Android-device QA remain future work.
+This is an integration milestone, not a finished DLS-style game. The Three.js presentation now loads upstream CC0 skinned player bodies, blends idle/walk/jog/sprint clips, maps available action clips to match states, and adds original AURORA FC kit overlays bound to the skeleton. The procedural rigs remain as a fallback if asset loading fails. Hair/appearance variation, more precise kick/tackle/keeper layers, detailed stadium asset integration and visual playtesting remain future work. The current mobile controls are basic action buttons; a proper analogue joystick, contextual actions, substitutions, full career progression, transfers, tournaments, licensed asset review, performance scaling and real Android-device QA remain future work.
 
 The Open Clutch XI source is pinned as a Git submodule. GitHub Actions checks out submodules recursively so the imported simulation source is present during builds.
 
