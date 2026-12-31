@@ -6,10 +6,10 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 export type WorldPlayer = { id:number; side:'home'|'away'; x:number; y:number; height:number; number:number; speed:number; animation:number; skillStyle:number; facing:number; lean:number; intent:number; stamina:number; gaitPhase:number; mood:number; gesture:number; isGoalkeeper:boolean };
-type Props = { players:WorldPlayer[]; ball:{x:number;y:number;height?:number}; running:boolean };
+type Props = { players:WorldPlayer[]; ball:{x:number;y:number;height?:number;velocity:{x:number;y:number;z:number};spin:{x:number;y:number;z:number};rotation:[number,number,number,number];grounded:boolean}; running:boolean };
 type Rig = { root:THREE.Group; leftLeg:THREE.Group; rightLeg:THREE.Group; leftArm:THREE.Group; rightArm:THREE.Group };
 type AnimatedRig = { root:THREE.Group; mixer:THREE.AnimationMixer; idle:THREE.AnimationAction; walk:THREE.AnimationAction; jog:THREE.AnimationAction; sprint:THREE.AnimationAction; actions:Map<string,THREE.AnimationAction>; activeAction:string|null };
-type Runtime = { rigs:Map<number,Rig>; animated:Map<number,AnimatedRig>; ball:THREE.Mesh; controls:OrbitControls; renderer:THREE.WebGLRenderer };
+type Runtime = { rigs:Map<number,Rig>; animated:Map<number,AnimatedRig>; ball:THREE.Mesh; ballShadow:THREE.Mesh; controls:OrbitControls; renderer:THREE.WebGLRenderer };
 
 export default function FootballWorld3D({players,ball,running}:Props){
  const host=useRef<HTMLDivElement>(null);
@@ -126,7 +126,8 @@ export default function FootballWorld3D({players,ball,running}:Props){
    const rig={root:rootRig,leftLeg:leg(-.18),rightLeg:leg(.18),leftArm:arm(-.4),rightArm:arm(.4)};rootRig.traverse(o=>{if(o instanceof THREE.Mesh)o.castShadow=true;});scene.add(rootRig);rigs.set(id,rig);
   };
   for(let i=0;i<22;i++)createRig(i);
-  const ballMesh=new THREE.Mesh(new THREE.SphereGeometry(.23,20,16),new THREE.MeshStandardMaterial({color:'#f8f8ed',roughness:.38}));ballMesh.position.y=.24;ballMesh.castShadow=true;scene.add(ballMesh);
+  const ballMesh=new THREE.Mesh(new THREE.SphereGeometry(.23,24,18),new THREE.MeshStandardMaterial({color:'#f8f8ed',roughness:.38}));ballMesh.position.y=.24;ballMesh.castShadow=true;scene.add(ballMesh);
+  const ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.27,24),new THREE.MeshBasicMaterial({color:'#07130b',transparent:true,opacity:.28,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=.055;scene.add(ballShadow);
   const resize=()=>{const w=root.clientWidth||640,h=root.clientHeight||360;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};const observer=new ResizeObserver(resize);observer.observe(root);resize();
   const clock=new THREE.Clock();let raf=0;let frame=0;const animate=()=>{raf=requestAnimationFrame(animate);frame++;const dt=Math.min(clock.getDelta(),.05);const state=latest.current;for(const p of state.players){
    const skinned=animated.get(p.id);
@@ -145,8 +146,12 @@ export default function FootballWorld3D({players,ball,running}:Props){
     skinned.mixer.update(dt);continue;
    }
    const rig=rigs.get(p.id);if(!rig)continue;rig.root.position.set((p.x-50)*.22,p.height,(p.y-50)*.34);const skillPhase=p.animation===11?Math.sin(clock.elapsedTime*18+p.id):0;const skillTurn=p.animation===11&&(p.skillStyle===2||p.skillStyle===3)?skillPhase*.62:0;rig.root.rotation.y=p.facing+(p.side==='home'?Math.PI:0)+(p.animation===11?Math.sin(clock.elapsedTime*25+p.id)*.16:0)+skillTurn;rig.root.rotation.z=THREE.MathUtils.clamp(-p.lean*.075+(1-Math.max(0,Math.min(1,p.stamina)))*.055+(p.animation===11?(p.skillStyle===4?skillPhase*.18:p.skillStyle===1?skillPhase*.12:skillPhase*.08):p.animation===10?-.13:0),-.32,.32);const phase=frame*.16+p.id*1.7;const fatigue=Math.max(0,Math.min(1,p.stamina));const swing=state.running?Math.sin(p.gaitPhase||phase)*(.38+fatigue*.2):Math.sin(phase*.35)*.025;rig.leftLeg.rotation.x=swing;rig.rightLeg.rotation.x=-swing;rig.leftArm.rotation.x=-swing*.6;rig.rightArm.rotation.x=swing*.6;rig.root.position.y=state.running?Math.abs(Math.sin(phase*2))*.035:0;}
-   ballMesh.position.set((state.ball.x-50)*.22,.24+(state.ball.height??0),(state.ball.y-50)*.34);controls.update();renderer.render(scene,camera);};animate();
-  runtime.current={rigs,animated,ball:ballMesh,controls,renderer};
+   const ballHeight=Math.max(0,state.ball.height??0);ballMesh.position.set((state.ball.x-50)*.22,.24+ballHeight,(state.ball.y-50)*.34);
+   // The upstream simulation owns the ball quaternion; remap its axes into the pitch renderer.
+   const [qx,qy,qz,qw]=state.ball.rotation;ballMesh.quaternion.set(qz,qy,-qx,qw);
+   const shadowScale=1+Math.min(2.5,ballHeight*.42);ballShadow.position.set(ballMesh.position.x,.055,ballMesh.position.z);ballShadow.scale.setScalar(shadowScale);(ballShadow.material as THREE.MeshBasicMaterial).opacity=Math.max(.07,.3-ballHeight*.065);
+   controls.update();renderer.render(scene,camera);};animate();
+  runtime.current={rigs,animated,ball:ballMesh,ballShadow,controls,renderer};
   return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();controls.dispose();for(const character of animated.values())character.mixer.stopAllAction();renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];for(const material of materials){for(const value of Object.values(material)){if(value instanceof THREE.Texture)value.dispose();}material.dispose();}}});if(root.contains(renderer.domElement))root.removeChild(renderer.domElement);runtime.current=null;};
  },[]);
  return <section className="world3d"><div className="world3d-head"><span>3D MATCH WORLD</span><small>DRAG TO ORBIT · PINCH TO ZOOM</small></div><div className="world3d-canvas" ref={host}/><p>Original football simulation · CC0 skinned player models and locomotion clips · interactive camera.</p></section>;
