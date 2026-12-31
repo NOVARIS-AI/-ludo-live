@@ -4,6 +4,7 @@ import { emptyInput } from '../../vendor/open-clutch-xi/src/sim/human';
 import { installPlayerAttributeEffects, type AuroraSkillMove, type PlayerAttributes } from './playerAttributes';
 import { deriveAuroraTacticalProfile, type AuroraTacticalMode } from './auroraTacticalAI';
 import { applyOpponentResponse, AuroraOpponentModel, type AuroraOpponentThreat } from './auroraOpponentIntelligence';
+import { deriveTeamCoordination, type AuroraCoordinationMode } from './auroraTeamCoordination';
 
 export type AuroraDifficulty = 'Amateur' | 'Pro' | 'World Class';
 export type AuroraFormation = '4-3-3' | '4-4-2';
@@ -68,6 +69,7 @@ export class AuroraFootballEngine {
   private tacticalModes: [AuroraTacticalMode, AuroraTacticalMode] = ['balanced', 'balanced'];
   private readonly opponentModels: [AuroraOpponentModel, AuroraOpponentModel] = [new AuroraOpponentModel(), new AuroraOpponentModel()];
   private opponentThreats: [AuroraOpponentThreat, AuroraOpponentThreat] = ['balanced', 'balanced'];
+  private coordinationModes: [AuroraCoordinationMode, AuroraCoordinationMode] = ['support', 'support'];
 
   constructor(difficulty: AuroraDifficulty = 'Pro', formation: AuroraFormation = '4-4-2') {
     const available = FORMATIONS['11v11'];
@@ -162,8 +164,25 @@ export class AuroraFootballEngine {
         keeper: keeperRatings,
       });
       const opponentResponse = applyOpponentResponse(profile, formation, this.opponentModels[team].read());
-      this.match.brains[team].profile = opponentResponse.profile;
-      this.match.brains[team].formation = opponentResponse.formation;
+      const coordination = deriveTeamCoordination(opponentResponse.profile, opponentResponse.formation, {
+        possession: world.possessionTeam === team,
+        ballProgress,
+        ballSide: world.ball.pos.z / (world.pitch.width / 2),
+        averageStamina,
+      });
+      this.match.brains[team].profile = coordination.profile;
+      this.match.brains[team].formation = coordination.formation;
+      if (announce && coordination.mode !== this.coordinationModes[team] && this.match.phase === 'playing') {
+        const club = team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
+        const coordinationMessages: Record<AuroraCoordinationMode, string> = {
+          support: club + ' forms short passing support around the ball.',
+          overlap: club + ' coordinates an overlapping wide run with midfield support.',
+          'press-trap': club + ' coordinates a compact press to close passing lanes.',
+          recovery: club + ' drops into recovery shape and protects defensive space.',
+        };
+        this.pushEvent(coordinationMessages[coordination.mode]);
+      }
+      this.coordinationModes[team] = coordination.mode;
       if (announce && opponentResponse.threat !== this.opponentThreats[team] && opponentResponse.threat !== 'balanced' && this.match.phase === 'playing') {
         const club = team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
         const threatText: Record<Exclude<AuroraOpponentThreat, 'balanced'>, string> = {
