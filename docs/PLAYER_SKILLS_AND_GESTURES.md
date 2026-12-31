@@ -55,7 +55,7 @@ The adapter applies the ratings at the simulation boundary while retaining Open 
 - Pace adjusts each player's movement input scale; agility adjusts their steering response.
 - Ball control modifies the movement scale while carrying the ball.
 - Dribbling and flair tune the upstream skill burst and evade windows.
-- Passing and shooting tune execution-error scaling for the corresponding kick types.
+- Stamina tunes sprint drain and recovery; passing, shooting and aerial ability tune execution-error scaling for their corresponding kick types.
 - The squad list and selected-player panel expose overall rating and core attributes.
 
 The modifiers are intentionally conservative and bounded. They do not replace the upstream physics, match rules, AI decision system or ball-contact logic. Balance and Android playtesting are still required.
