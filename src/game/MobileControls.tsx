@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export type TouchInput = { moveX: number; moveZ: number; sprint: boolean };
+export type SkillDirection = { x: number; y: number };
+export type MatchAction = 'pass' | 'shoot' | 'header' | 'through' | 'lob' | 'tackle' | 'slide' | 'switch' | 'skill';
 type Props = {
   onInputChange: (input: TouchInput) => void;
-  onAction: (action: 'pass' | 'shoot' | 'tackle' | 'switch') => void;
+  onAction: (action: MatchAction, direction?: SkillDirection) => void;
   leftHanded: boolean;
   onToggleHandedness: () => void;
 };
@@ -13,7 +15,13 @@ export default function MobileControls({ onInputChange, onAction, leftHanded, on
   const pointer = useRef<number | null>(null);
   const movement = useRef({ moveX: 0, moveZ: 0 });
   const sprintHeld = useRef(false);
+  const tapTimer = useRef<number | null>(null);
+  const skillPointer = useRef<{ id: number; x: number; y: number } | null>(null);
   const [stick, setStick] = useState({ x: 0, y: 0 });
+
+  useEffect(() => () => {
+    if (tapTimer.current !== null) window.clearTimeout(tapTimer.current);
+  }, []);
 
   const updateStick = (clientX: number, clientY: number) => {
     const rect = pad.current?.getBoundingClientRect();
@@ -43,6 +51,33 @@ export default function MobileControls({ onInputChange, onAction, leftHanded, on
     onInputChange({ moveX: 0, moveZ: 0, sprint: sprintHeld.current });
   };
 
+  const doubleTapAction = (single: MatchAction, double: MatchAction) => {
+    if (tapTimer.current !== null) {
+      window.clearTimeout(tapTimer.current);
+      tapTimer.current = null;
+      onAction(double);
+      return;
+    }
+    tapTimer.current = window.setTimeout(() => {
+      tapTimer.current = null;
+      onAction(single);
+    }, 230);
+  };
+
+  const finishSkillGesture = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const start = skillPointer.current;
+    if (!start || start.id !== event.pointerId) return;
+    skillPointer.current = null;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance < 20) onAction('skill', { x: 0, y: 0 });
+    else {
+      const length = Math.max(1, distance);
+      onAction('skill', { x: dx / length, y: dy / length });
+    }
+  };
+
   return (
     <section className={'touch-controls' + (leftHanded ? ' left-handed' : '')} aria-label="Touch match controls">
       <div
@@ -69,13 +104,31 @@ export default function MobileControls({ onInputChange, onAction, leftHanded, on
       <div className="touch-actions">
         <button className="touch-switch" onClick={() => onAction('switch')} aria-label="Switch player">SWITCH</button>
         <div className="touch-action-row">
-          <button className="touch-pass" onClick={() => onAction('pass')}>PASS</button>
-          <button className="touch-shoot" onClick={() => onAction('shoot')}>SHOOT</button>
+          <button className="touch-pass" onClick={() => doubleTapAction('pass', 'lob')}>PASS · 2× LOB</button>
+          <button className="touch-shoot" onClick={() => doubleTapAction('shoot', 'header')}>SHOOT · 2× HEADER</button>
+        </div>
+        <div className="touch-action-row">
+          <button className="touch-through" onClick={() => onAction('through')}>THROUGH</button>
+          <button className="touch-lob" onClick={() => onAction('lob')}>LOB / CROSS</button>
         </div>
         <div className="touch-action-row">
           <button className="touch-sprint" onPointerDown={() => { sprintHeld.current = true; onInputChange({ ...movement.current, sprint: true }); }} onPointerUp={() => { sprintHeld.current = false; onInputChange({ ...movement.current, sprint: false }); }} onPointerCancel={() => { sprintHeld.current = false; onInputChange({ ...movement.current, sprint: false }); }}>SPRINT</button>
           <button className="touch-tackle" onClick={() => onAction('tackle')}>TACKLE</button>
+          <button className="touch-slide" onClick={() => onAction('slide')}>SLIDE</button>
         </div>
+        <button
+          className="touch-skill"
+          onPointerDown={(event) => {
+            skillPointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerUp={finishSkillGesture}
+          onPointerCancel={() => { skillPointer.current = null; }}
+          onLostPointerCapture={() => { skillPointer.current = null; }}
+          aria-label="Skill move: tap for step-over, swipe for feint or drag-back"
+        >
+          SKILL MOVE <small>TAP: STEP-OVER · SWIPE: FEINT / CUT / DRAG-BACK</small>
+        </button>
       </div>
       <button className="handedness-toggle" onClick={onToggleHandedness}> {leftHanded ? 'LEFT' : 'RIGHT'}-HANDED </button>
     </section>
