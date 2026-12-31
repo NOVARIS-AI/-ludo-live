@@ -95,3 +95,8 @@ A match-state intelligence layer reads ball danger, pitch channel, aerial height
 ## Stage 10 — Adaptive Game Management
 
 The match manager selects bounded plans for protecting a lead, chasing a goal, conserving energy, sustaining pressure or returning to balance. Decisions use score, match time, possession, field progress and average squad stamina; all plans derive from the original team profile and formation. See [Adaptive Game Management](docs/ADAPTIVE_GAME_MANAGEMENT.md).
+
+
+## Stage 11 — Contextual Player Animation Intelligence
+
+The renderer now consumes simulation-derived facing, acceleration lean, intent, stamina, gait phase, emotional mood and goalkeeper role. Skinned locomotion blends across movement speeds with stamina-aware playback, action clips cross-fade, and existing CC0 clips are mapped to tackle/slide, stumble, dive/roll, throw, celebration, header/jump and recovery states. Mood can trigger celebration or dejection reactions. The simulation remains authoritative; this stage improves presentation and does not invent new match outcomes. See [Contextual Player Animation Intelligence](docs/CONTEXTUAL_PLAYER_ANIMATION.md).
