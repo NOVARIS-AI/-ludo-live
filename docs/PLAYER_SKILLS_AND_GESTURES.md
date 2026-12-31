@@ -45,3 +45,17 @@ Aerial heading is contextual rather than a separate animation-only command. When
 ## Validation
 
 The adapter and controls have been wired to the pinned upstream input schema. CI build/type-check and real-device multi-touch playtesting are still required before this feature can be called fully verified.
+
+## Player personality and attributes
+
+Every generated AURORA FC player now receives a stable, role-aware attribute profile: pace, dribbling, ball control, passing, shooting, defending, physicality, stamina, flair, aerial ability and agility. The overall rating is weighted by position, so a defender is assessed differently from a forward or goalkeeper. These are original fictional roster ratings, not real-player data.
+
+The adapter applies the ratings at the simulation boundary while retaining Open Clutch XI as the match authority:
+
+- Pace adjusts each player's movement input scale; agility adjusts their steering response.
+- Ball control modifies the movement scale while carrying the ball.
+- Dribbling and flair tune the upstream skill burst and evade windows.
+- Passing and shooting tune execution-error scaling for the corresponding kick types.
+- The squad list and selected-player panel expose overall rating and core attributes.
+
+The modifiers are intentionally conservative and bounded. They do not replace the upstream physics, match rules, AI decision system or ball-contact logic. Balance and Android playtesting are still required.
