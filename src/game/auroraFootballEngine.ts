@@ -84,8 +84,11 @@ export class AuroraFootballEngine {
       this.pushEvent(event.team === 0 ? 'GOAL! NOVARIS FC scores.' : 'GOAL! RIVALS FC scores.');
     });
     this.match.events.on('decision', (event) => this.pushEvent(event.text));
+    this.match.events.on('skill', (event) => {
+      if (this.match.world.players[event.playerId]?.team === 0) this.pushEvent('NOVARIS FC player ' + (event.playerId + 1) + ' beats a defender with a skill move.');
+    });
     this.match.events.on('humanKick', (event) => {
-      const action = event.kind === 'shot' ? 'shoots' : event.kind === 'pass' ? 'passes' : 'plays the ball';
+      const action = event.kind === 'shot' ? 'shoots' : event.kind === 'header' ? 'heads the ball' : event.kind === 'pass' ? 'passes' : event.kind === 'through' ? 'plays a through ball' : event.kind === 'lob' ? 'lofts the ball' : 'plays the ball';
       this.pushEvent('NOVARIS FC player ' + (event.playerId + 1) + ' ' + action + '.');
     });
     this.match.events.on('fullTime', (event) => {
