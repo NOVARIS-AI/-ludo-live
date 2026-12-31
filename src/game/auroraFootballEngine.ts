@@ -63,6 +63,7 @@ export class AuroraFootballEngine {
   private feed: { minute: number; text: string }[] = [];
   private attributes = new Map<number, PlayerAttributes>();
   private readonly baseProfiles: [AIProfile, AIProfile];
+  private readonly baseFormations: [Formation, Formation];
   private tacticalModes: [AuroraTacticalMode, AuroraTacticalMode] = ['balanced', 'balanced'];
 
   constructor(difficulty: AuroraDifficulty = 'Pro', formation: AuroraFormation = '4-4-2') {
@@ -91,6 +92,10 @@ export class AuroraFootballEngine {
     this.baseProfiles = [
       { ...this.match.brains[0].profile },
       { ...this.match.brains[1].profile },
+    ];
+    this.baseFormations = [
+      { ...this.match.brains[0].formation, slots: this.match.brains[0].formation.slots.map((slot) => ({ ...slot })) },
+      { ...this.match.brains[1].formation, slots: this.match.brains[1].formation.slots.map((slot) => ({ ...slot })) },
     ];
     this.updateTacticalProfiles(false);
     this.feed.push({ minute: 0, text: 'Open Clutch XI simulation ready. Kick-off.' });
@@ -129,22 +134,28 @@ export class AuroraFootballEngine {
       const averageStamina = players.length
         ? players.reduce((sum, player) => sum + player.stamina, 0) / players.length
         : 0.65;
-      const { profile, mode } = deriveAuroraTacticalProfile(this.baseProfiles[team], outfieldRatings, {
+      const { profile, formation, mode } = deriveAuroraTacticalProfile(this.baseProfiles[team], this.baseFormations[team], outfieldRatings, {
         minute: this.match.minute,
         goalsFor,
         goalsAgainst,
         ballProgress,
+        ballSide: world.ball.pos.z / (world.pitch.width / 2),
+        possession: world.possessionTeam === team,
         averageStamina,
         keeper: keeperRatings,
       });
       this.match.brains[team].profile = profile;
+      this.match.brains[team].formation = formation;
       if (announce && mode !== this.tacticalModes[team] && this.match.phase === 'playing') {
         const club = team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
-        const message = mode === 'press'
-          ? club + ' increases the press and sends more runners forward.'
-          : mode === 'protect'
-            ? club + ' protects its lead and keeps a tighter defensive shape.'
-            : club + ' returns to a balanced tactical approach.';
+        const messages: Record<AuroraTacticalMode, string> = {
+          balanced: club + ' returns to a balanced tactical approach.',
+          press: club + ' raises its press and pushes the team higher.',
+          protect: club + ' protects its lead with a compact defensive block.',
+          possession: club + ' spreads out to build possession and create passing angles.',
+          overload: club + ' overloads the ball side and attacks the nearby channels.',
+        };
+        const message = messages[mode];
         this.pushEvent(message);
       }
       this.tacticalModes[team] = mode;

@@ -65,3 +65,8 @@ Open Clutch XI is Copyright (c) 2026 Christopher Guindon and is licensed under E
 ## Stage 4 — Advanced Football AI
 
 The match adapter tunes the pinned Open Clutch XI TeamBrain from fictional player ratings and live match context. Teams adapt between balanced, press and protect plans based on the score and match minute. See docs/ADVANCED_FOOTBALL_AI.md.
+
+
+## Stage 5 — Fluid Tactical Intelligence
+
+AURORA FC now adapts the pinned TeamBrain profile and formation shape through balanced, press, protect, possession and overload modes. See [Fluid Tactical Intelligence](docs/FLUID_TACTICAL_AI.md).
