@@ -59,3 +59,20 @@ The adapter applies the ratings at the simulation boundary while retaining Open 
 - The squad list and selected-player panel expose overall rating and core attributes.
 
 The modifiers are intentionally conservative and bounded. They do not replace the upstream physics, match rules, AI decision system or ball-contact logic. Balance and Android playtesting are still required.
+
+## Stage 3 — advanced skill moves
+
+The advanced move layer is implemented through the pinned simulation's existing skill command and ball/player state, not by swapping in an animation-only effect. The player must be close enough to a free ball to execute the move. The existing Open Clutch XI ball and player physics remain authoritative.
+
+| Move | Touch gesture | Keyboard | Minimum skill stars |
+| --- | --- | --- | ---: |
+| Step-over | Tap skill pad | E | 1 |
+| Double touch | Swipe horizontally | R | 3 |
+| Roulette | Draw a clockwise circle | T | 3 |
+| Marseille turn | Draw an anticlockwise circle | Y | 4 |
+| Elastico | Swipe diagonally forward | G | 4 |
+| Rainbow flick | Double-tap skill pad | B | 5 |
+
+The move rating is calculated from each fictional player's dribbling and flair. Players below a move's star requirement fall back to the engine's basic skill rather than receiving the advanced move. Double touch creates a lateral exit touch; roulette and Marseille turn rotate the player's exit direction and release the ball into the new lane; elastico applies an outward/inward-style exit impulse and sidespin; rainbow flick adds a lofted ball impulse and player jump.
+
+The 3D renderer adds distinct procedural body turns/leans for the advanced move styles. These are presentation cues, not claims of dedicated captured mocap clips; dedicated move animations and further collision/possession tuning remain future work. Real-device gesture testing and CI are required before calling the stage verified.
