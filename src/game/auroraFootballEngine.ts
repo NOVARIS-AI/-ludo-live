@@ -51,7 +51,7 @@ export interface AuroraPlayer {
 
 export interface AuroraSnapshot {
   players: AuroraPlayer[];
-  ball: { x: number; y: number; height: number };
+  ball: { x: number; y: number; height: number; velocity: { x: number; y: number; z: number }; spin: { x: number; y: number; z: number }; rotation: [number, number, number, number]; grounded: boolean };
   score: [number, number];
   minute: number;
   possession: 'home' | 'away';
@@ -348,6 +348,10 @@ export class AuroraFootballEngine {
         x: clamp(50 + (ball.pos.z / pitch.width) * 100, 2, 98),
         y: clamp(50 - (ball.pos.x / pitch.length) * 100, 2, 98),
         height: ball.pos.y,
+        velocity: { x: ball.vel.x, y: ball.vel.y, z: ball.vel.z },
+        spin: { x: ball.spin.x, y: ball.spin.y, z: ball.spin.z },
+        rotation: [...ball.quat] as [number, number, number, number],
+        grounded: ball.grounded,
       },
       score: [this.match.score[0], this.match.score[1]],
       minute: Math.floor(this.match.minute),
