@@ -40,3 +40,18 @@
 /* Stage 3: expanded skill-move gesture pad */
 .touch-actions .touch-skill{min-height:50px;background:linear-gradient(110deg,#365c91,#25456e);border-color:#8db8ee66}.touch-skill small{line-height:1.35;text-align:center;max-width:100%;white-space:normal}.field-actions>span{line-height:1.5}
 @media(max-width:560px){.touch-controls{min-height:226px}.touch-actions .touch-skill{min-height:46px}.touch-skill small{font-size:5.5px;letter-spacing:0}}
+
+
+.world3d-stage{position:relative;min-width:0}
+.goal-presentation{position:absolute;top:58px;left:18px;z-index:4;display:flex;flex-direction:column;gap:3px;padding:12px 18px;border:1px solid #d8ff9b66;border-radius:12px;background:linear-gradient(110deg,#102b1feF,#07110edb);box-shadow:0 10px 35px #0008;pointer-events:none;animation:goal-arrive .35s ease-out both}
+.goal-presentation strong{font-family:'Space Grotesk',sans-serif;font-size:clamp(26px,5vw,42px);font-weight:800;letter-spacing:.08em;color:#d8ff9b;line-height:1}
+.goal-presentation span{font-size:11px;font-weight:700;letter-spacing:.16em;color:#f4f7ee;text-transform:uppercase}
+.replay-presentation{position:absolute;left:14px;right:14px;bottom:36px;z-index:5;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:11px 13px;border:1px solid #ffffff2b;border-radius:12px;background:#07110eeF;box-shadow:0 12px 35px #0009}
+.replay-label{display:flex;align-items:center;gap:10px;grid-column:1/-1;font-size:11px;letter-spacing:.13em;color:#f4f7ee}
+.replay-label span{color:#d8ff9b;font-size:9px}
+.replay-progress{height:4px;overflow:hidden;border-radius:9px;background:#ffffff24}
+.replay-progress i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#8bcf55,#e1ffad);transition:width .08s linear}
+.replay-presentation button{border:1px solid #d8ff9b66;border-radius:7px;padding:8px 10px;background:#183d2b;color:#efffe0;font-size:10px;font-weight:800;letter-spacing:.08em}
+.replay-presentation button:active{transform:scale(.97)}
+@keyframes goal-arrive{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:640px){.goal-presentation{top:48px;left:10px;padding:9px 12px}.replay-presentation{left:8px;right:8px;bottom:28px;padding:9px}.replay-presentation button{padding:7px 8px;font-size:9px}}
