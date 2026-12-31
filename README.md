@@ -23,11 +23,12 @@ The adapter in `src/game/auroraFootballEngine.ts` maps the upstream match state 
 - Fixed-step 120 Hz simulation advanced independently from the React rendering interval.
 - Player selection, pass, shoot and sprint commands routed through the simulation's human input interface.
 - Formation selection for 4-3-3 and 4-4-2, with Amateur, Pro and World Class difficulty mapping.
-- Three.js presentation scene with stadium stands, goals, pitch markings, floodlights, crowd placeholders, procedural player rigs and camera controls.
+- Three.js presentation scene with stadium stands, goals, pitch markings, floodlights, crowd placeholders and camera controls.
+- CC0 Quaternius skinned player body loaded from the pinned Open Clutch XI asset bundle, with real skeletal idle/jog locomotion clips from its CC0 animation library; procedural rigs remain as a graceful fallback.
 
 ## Remaining work
 
-This is an integration milestone, not a finished DLS-style game. The current Three.js presentation still uses procedural player rigs and does not yet consume the upstream skeletal animation clips. The current mobile controls are basic action buttons; a proper analogue joystick, contextual actions, substitutions, full career progression, transfers, tournaments, licensed asset review, performance scaling and real Android-device QA remain future work.
+This is an integration milestone, not a finished DLS-style game. The Three.js presentation now loads the upstream CC0 skinned player body and blends real idle/jog skeletal clips according to simulation movement. The procedural rigs remain as a fallback if asset loading fails. Team-specific kit materials, hair/appearance variation, action-specific kick/tackle/keeper layers and detailed stadium asset integration are still future work. The current mobile controls are basic action buttons; a proper analogue joystick, contextual actions, substitutions, full career progression, transfers, tournaments, licensed asset review, performance scaling and real Android-device QA remain future work.
 
 The Open Clutch XI source is pinned as a Git submodule. GitHub Actions checks out submodules recursively so the imported simulation source is present during builds.
 
