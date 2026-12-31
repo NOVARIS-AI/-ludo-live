@@ -6,16 +6,17 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 export type WorldPlayer = { id:number; side:'home'|'away'; x:number; y:number; height:number; number:number; speed:number; animation:number; skillStyle:number; facing:number; lean:number; intent:number; stamina:number; gaitPhase:number; mood:number; gesture:number; isGoalkeeper:boolean };
-type Props = { players:WorldPlayer[]; ball:{x:number;y:number;height?:number;velocity:{x:number;y:number;z:number};spin:{x:number;y:number;z:number};rotation:[number,number,number,number];grounded:boolean}; running:boolean };
+type Presentation = { mode:'live'|'celebration'|'replay'; subjectId:number|null; progress:number };
+type Props = { players:WorldPlayer[]; ball:{x:number;y:number;height?:number;velocity:{x:number;y:number;z:number};spin:{x:number;y:number;z:number};rotation:[number,number,number,number];grounded:boolean}; running:boolean; presentation:Presentation };
 type Rig = { root:THREE.Group; leftLeg:THREE.Group; rightLeg:THREE.Group; leftArm:THREE.Group; rightArm:THREE.Group };
 type AnimatedRig = { root:THREE.Group; mixer:THREE.AnimationMixer; idle:THREE.AnimationAction; walk:THREE.AnimationAction; jog:THREE.AnimationAction; sprint:THREE.AnimationAction; actions:Map<string,THREE.AnimationAction>; activeAction:string|null };
 type Runtime = { rigs:Map<number,Rig>; animated:Map<number,AnimatedRig>; ball:THREE.Mesh; ballShadow:THREE.Mesh; controls:OrbitControls; renderer:THREE.WebGLRenderer };
 
-export default function FootballWorld3D({players,ball,running}:Props){
+export default function FootballWorld3D({players,ball,running,presentation}:Props){
  const host=useRef<HTMLDivElement>(null);
  const runtime=useRef<Runtime|null>(null);
- const latest=useRef({players,ball,running});
- useEffect(()=>{latest.current={players,ball,running};},[players,ball,running]);
+ const latest=useRef({players,ball,running,presentation});
+ useEffect(()=>{latest.current={players,ball,running,presentation};},[players,ball,running,presentation]);
 
  useEffect(()=>{
   const root=host.current;if(!root)return;
@@ -129,13 +130,13 @@ export default function FootballWorld3D({players,ball,running}:Props){
   const ballMesh=new THREE.Mesh(new THREE.SphereGeometry(.23,24,18),new THREE.MeshStandardMaterial({color:'#f8f8ed',roughness:.38}));ballMesh.position.y=.24;ballMesh.castShadow=true;scene.add(ballMesh);
   const ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.27,24),new THREE.MeshBasicMaterial({color:'#07130b',transparent:true,opacity:.28,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=.055;scene.add(ballShadow);
   const resize=()=>{const w=root.clientWidth||640,h=root.clientHeight||360;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};const observer=new ResizeObserver(resize);observer.observe(root);resize();
-  const clock=new THREE.Clock();let raf=0;let frame=0;const animate=()=>{raf=requestAnimationFrame(animate);frame++;const dt=Math.min(clock.getDelta(),.05);const state=latest.current;for(const p of state.players){
+  const clock=new THREE.Clock();let raf=0;let frame=0;let previousPresentation:Presentation['mode']='live';let cinematicElapsed=0;const cinematicPosition=new THREE.Vector3();const cinematicLookAt=new THREE.Vector3();const animate=()=>{raf=requestAnimationFrame(animate);frame++;const dt=Math.min(clock.getDelta(),.05);const state=latest.current;for(const p of state.players){
    const skinned=animated.get(p.id);
    if(skinned){
     skinned.root.position.set((p.x-50)*.22,p.height,(p.y-50)*.34);const skillPhase=p.animation===11?Math.sin(clock.elapsedTime*18+p.id):0;const skillTurn=p.animation===11&&p.skillStyle===2?skillPhase*.62:p.animation===11&&p.skillStyle===3?-skillPhase*.62:0;const facing=p.facing+(p.side==='home'?Math.PI:0);const fatigueLean=(1-Math.max(0,Math.min(1,p.stamina)))*.055;skinned.root.rotation.y=facing+(p.animation===11?Math.sin(clock.elapsedTime*25+p.id)*.16:0)+skillTurn;skinned.root.rotation.z=THREE.MathUtils.clamp(-p.lean*.075-fatigueLean+(p.animation===11?(p.skillStyle===4?skillPhase*.18:p.skillStyle===1?skillPhase*.12:skillPhase*.08):p.animation===10?-.13:0),-.32,.32);
     const speed=Math.max(0,p.speed);
     const actionByState:Record<number,string>={3:'Slide_Start',4:'Slide_Loop',5:'Hit_Knockback',6:'Roll',8:'OverhandThrow',9:'Dance_Loop',10:'Jump_Start',12:'Crouch_Idle_Loop',13:'Crouch_Idle_Loop',14:'LayToIdle'};
-    const stateAction=actionByState[p.animation]??null;const wanted=stateAction??(p.mood===1?'Dance_Loop':p.mood===2?'Crouch_Idle_Loop':null);
+    const stateAction=actionByState[p.animation]??null;const gestureActions:Record<number,string|null>={1:'Yes',2:'Yes',3:'Dance_Loop',4:'Dance_Loop',5:null,6:'Yes',7:'Dance_Loop',10:'Crouch_Idle_Loop',11:'Yes',12:'Crouch_Idle_Loop',13:'Yes'};const hasGesture=p.gesture>0;const gestureAction=hasGesture?(gestureActions[p.gesture]??null):null;const wanted=stateAction??(hasGesture?gestureAction:(p.mood===1?'Dance_Loop':p.mood===2?'Crouch_Idle_Loop':null));
     if(wanted!==skinned.activeAction){const previous=skinned.activeAction?skinned.actions.get(skinned.activeAction):undefined;previous?.fadeOut(.12);skinned.activeAction=wanted;const action=wanted?skinned.actions.get(wanted):undefined;if(action){action.reset();action.enabled=true;action.setEffectiveTimeScale(wanted==='Dance_Loop'&&p.gesture>0?1.05:1);action.setEffectiveWeight(0);action.fadeIn(.12);action.play();}}
     const active=wanted?skinned.actions.get(wanted):undefined;
     const actionWeight=active?active.getEffectiveWeight():0;
@@ -150,7 +151,24 @@ export default function FootballWorld3D({players,ball,running}:Props){
    // The upstream simulation owns the ball quaternion; remap its axes into the pitch renderer.
    const [qx,qy,qz,qw]=state.ball.rotation;ballMesh.quaternion.set(qz,qy,-qx,qw);
    const shadowScale=1+Math.min(2.5,ballHeight*.42);ballShadow.position.set(ballMesh.position.x,.055,ballMesh.position.z);ballShadow.scale.setScalar(shadowScale);(ballShadow.material as THREE.MeshBasicMaterial).opacity=Math.max(.07,.3-ballHeight*.065);
-   controls.update();renderer.render(scene,camera);};animate();
+   const presentationMode=state.presentation.mode;
+   if(presentationMode!==previousPresentation){previousPresentation=presentationMode;cinematicElapsed=0;controls.enabled=presentationMode==='live';if(presentationMode==='live'){controls.target.copy(cinematicLookAt);controls.update();}}
+   if(presentationMode==='live'){controls.enabled=true;controls.update();}
+   else{
+    controls.enabled=false;cinematicElapsed+=dt;
+    if(presentationMode==='celebration'){
+     const subject=state.players.find(player=>player.id===state.presentation.subjectId);
+     const sx=subject?(subject.x-50)*.22:ballMesh.position.x;const sz=subject?(subject.y-50)*.34:ballMesh.position.z;
+     cinematicLookAt.set(sx,subject?1.15:ballMesh.position.y+.4,sz);
+     const orbit=cinematicElapsed*.52+.65;cinematicPosition.set(sx+Math.sin(orbit)*7.4,4.3+Math.sin(cinematicElapsed*1.2)*.35,sz+Math.cos(orbit)*7.4);
+    }else{
+     const progress=Math.max(0,Math.min(1,state.presentation.progress));const angle=.45+progress*Math.PI*1.15;const radius=progress<.42?12:9;
+     cinematicLookAt.set(ballMesh.position.x,ballMesh.position.y+.25,ballMesh.position.z);
+     cinematicPosition.set(ballMesh.position.x+Math.sin(angle)*radius,5.2+Math.sin(progress*Math.PI)*1.2,ballMesh.position.z+Math.cos(angle)*radius);
+    }
+    camera.position.lerp(cinematicPosition,1-Math.exp(-dt*4.2));camera.lookAt(cinematicLookAt);
+   }
+   renderer.render(scene,camera);};animate();
   runtime.current={rigs,animated,ball:ballMesh,ballShadow,controls,renderer};
   return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();controls.dispose();for(const character of animated.values())character.mixer.stopAllAction();renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];for(const material of materials){for(const value of Object.values(material)){if(value instanceof THREE.Texture)value.dispose();}material.dispose();}}});if(root.contains(renderer.domElement))root.removeChild(renderer.domElement);runtime.current=null;};
  },[]);
