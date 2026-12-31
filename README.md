@@ -110,3 +110,8 @@ The AURORA adapter now carries the upstream ball's 3D velocity, angular spin, gr
 ## Stage 13 — Adaptive Goalkeeper Intelligence
 
 A goalkeeper-specific readiness layer now combines the keeper's agility, defending, aerial ability, physicality and live stamina with match danger, ball height and observed opponent shot/through/direct tendencies. It makes small bounded adjustments to the existing upstream goalkeeper reaction interval and positioning quality, and reports set/alert/emergency readiness changes in the match feed. Open Clutch XI's `thinkKeeper` remains authoritative for angle narrowing, predicted shot interception, dives, loose-ball sweeps, one-v-ones, catches and distribution; AURORA does not force saves or teleport keepers. See [Adaptive Goalkeeper Intelligence](docs/ADAPTIVE_GOALKEEPER_INTELLIGENCE.md).
+
+
+## Stage 14 — Advanced Match Presentation
+
+AURORA FC now enables the upstream goal-replay lifecycle and records a bounded 30 Hz match-snapshot buffer for slow-motion goal replays, with skip and automatic match resume. Simulation-selected scorer, teammate and conceding-team gesture codes are mapped to available CC0 celebration/reaction clips. The Three.js renderer adds cinematic scorer-orbit and replay ball-follow cameras, restoring the interactive live camera after each sequence. See [Advanced Match Presentation](docs/ADVANCED_MATCH_PRESENTATION.md).
