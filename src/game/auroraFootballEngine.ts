@@ -1,6 +1,7 @@
 import { Match } from '../../vendor/open-clutch-xi/src/sim/match';
 import { FORMATIONS, type Difficulty, type Formation } from '../../vendor/open-clutch-xi/src/sim/config';
 import { emptyInput } from '../../vendor/open-clutch-xi/src/sim/human';
+import { installPlayerAttributeEffects, type PlayerAttributes } from './playerAttributes';
 
 export type AuroraDifficulty = 'Amateur' | 'Pro' | 'World Class';
 export type AuroraFormation = '4-3-3' | '4-4-2';
@@ -30,6 +31,7 @@ export interface AuroraPlayer {
   height: number;
   speed: number;
   animation: number;
+  attributes: PlayerAttributes;
 }
 
 export interface AuroraSnapshot {
@@ -56,6 +58,7 @@ function mapDifficulty(value: AuroraDifficulty): Difficulty {
 export class AuroraFootballEngine {
   private match!: Match;
   private feed: { minute: number; text: string }[] = [];
+  private attributes = new Map<number, PlayerAttributes>();
 
   constructor(difficulty: AuroraDifficulty = 'Pro', formation: AuroraFormation = '4-4-2') {
     const available = FORMATIONS['11v11'];
@@ -79,6 +82,7 @@ export class AuroraFootballEngine {
       FORMATIONS['11v11'] = available;
     }
 
+    this.attributes = installPlayerAttributeEffects(this.match);
     this.feed.push({ minute: 0, text: 'Open Clutch XI simulation ready. Kick-off.' });
     this.match.events.on('goal', (event) => {
       this.pushEvent(event.team === 0 ? 'GOAL! NOVARIS FC scores.' : 'GOAL! RIVALS FC scores.');
@@ -159,6 +163,7 @@ export class AuroraFootballEngine {
       height: player.y,
       speed: player.speed,
       animation: player.anim,
+      attributes: this.attributes.get(player.id)!,
     }));
     const ball = this.match.world.ball;
     return {
