@@ -7,11 +7,11 @@ AURORA FC maps touch and keyboard gestures to the pinned Open Clutch XI simulati
 | Input | Match action |
 | --- | --- |
 | Tap PASS | Assisted ground pass |
-| Double-tap PASS | Lofted pass / contextual cross |
+| Double-tap PASS | Lofted pass (usable as a cross from wide areas) |
 | Tap SHOOT | Assisted shot |
 | Double-tap SHOOT | Aerial shot attempt; if the ball reaches head height, the simulation converts the contact into a header |
 | Tap THROUGH | Through ball into space |
-| Tap LOB / CROSS | Lofted ball |
+| Tap LOB PASS | Lofted ball |
 | Tap SKILL MOVE | Step-over / stationary feint |
 | Swipe SKILL MOVE left or right | Directional feint and cut |
 | Swipe SKILL MOVE forward | Knock-on / directional cut into space |
