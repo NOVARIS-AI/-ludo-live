@@ -17,11 +17,13 @@ export default function MobileControls({ onInputChange, onAction, leftHanded, on
   const sprintHeld = useRef(false);
   const tapTimer = useRef<number | null>(null);
   const pendingTap = useRef<MatchAction | null>(null);
-  const skillPointer = useRef<{ id: number; x: number; y: number } | null>(null);
+  const skillPointer = useRef<{ id: number; x: number; y: number; points: {x:number;y:number}[] } | null>(null);
+  const skillTapTimer = useRef<number | null>(null);
   const [stick, setStick] = useState({ x: 0, y: 0 });
 
   useEffect(() => () => {
     if (tapTimer.current !== null) window.clearTimeout(tapTimer.current);
+    if (skillTapTimer.current !== null) window.clearTimeout(skillTapTimer.current);
   }, []);
 
   const updateStick = (clientX: number, clientY: number) => {
@@ -73,16 +75,61 @@ export default function MobileControls({ onInputChange, onAction, leftHanded, on
   };
 
   const finishSkillGesture = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    const start = skillPointer.current;
-    if (!start || start.id !== event.pointerId) return;
+    const gesture = skillPointer.current;
+    if (!gesture || gesture.id !== event.pointerId) return;
     skillPointer.current = null;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
     const distance = Math.hypot(dx, dy);
-    if (distance < 20) onAction('skill', { x: 0, y: 0 });
-    else {
-      const length = Math.max(1, distance);
-      onAction('skill', { x: dx / length, y: dy / length });
+
+    if (distance < 20) {
+      if (skillTapTimer.current !== null) {
+        window.clearTimeout(skillTapTimer.current);
+        skillTapTimer.current = null;
+        onAction('rainbow');
+      } else {
+        skillTapTimer.current = window.setTimeout(() => {
+          skillTapTimer.current = null;
+          onAction('skill', { x: 0, y: 0 });
+        }, 250);
+      }
+      return;
+    }
+
+    if (skillTapTimer.current !== null) {
+      window.clearTimeout(skillTapTimer.current);
+      skillTapTimer.current = null;
+      onAction('skill', { x: 0, y: 0 });
+    }
+
+    const points = [...gesture.points, {x:event.clientX,y:event.clientY}];
+    const center = points.reduce((sum,p)=>({x:sum.x+p.x/points.length,y:sum.y+p.y/points.length}),{x:0,y:0});
+    let rotation = 0;
+    let previous: number | null = null;
+    let maxRadius = 0;
+    for (const point of points) {
+      const px = point.x-center.x, py = point.y-center.y;
+      const radius = Math.hypot(px,py);
+      maxRadius = Math.max(maxRadius,radius);
+      if(radius<7) continue;
+      const angle = Math.atan2(py,px);
+      if(previous!==null){
+        let delta=angle-previous;
+        while(delta>Math.PI) delta-=Math.PI*2;
+        while(delta< -Math.PI) delta+=Math.PI*2;
+        rotation+=delta;
+      }
+      previous=angle;
+    }
+    if(maxRadius>12 && Math.abs(rotation)>Math.PI*1.2){
+      onAction(rotation>0?'roulette':'marseille');
+    } else if(Math.abs(dx)>Math.abs(dy)*1.35){
+      onAction('doubleTouch',{x:Math.sign(dx),y:0});
+    } else if(dy< -18 && Math.abs(dx)>12){
+      onAction('elastico',{x:Math.sign(dx),y:-1});
+    } else {
+      const length=Math.max(1,distance);
+      onAction('skill',{x:dx/length,y:dy/length});
     }
   };
 
@@ -127,15 +174,16 @@ export default function MobileControls({ onInputChange, onAction, leftHanded, on
         <button
           className="touch-skill"
           onPointerDown={(event) => {
-            skillPointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            skillPointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, points:[{x:event.clientX,y:event.clientY}] };
             event.currentTarget.setPointerCapture(event.pointerId);
           }}
+          onPointerMove={(event)=>{const active=skillPointer.current;if(active&&active.id===event.pointerId&&active.points.length<32)active.points.push({x:event.clientX,y:event.clientY});}}
           onPointerUp={finishSkillGesture}
           onPointerCancel={() => { skillPointer.current = null; }}
           onLostPointerCapture={() => { skillPointer.current = null; }}
-          aria-label="Skill move: tap for step-over, swipe for feint or drag-back"
+          aria-label="Skill moves: tap step-over, double tap rainbow, swipe double touch or elastico, circle for roulette or Marseille turn"
         >
-          SKILL MOVE <small>TAP: STEP-OVER · SWIPE: FEINT / CUT / DRAG-BACK</small>
+          SKILL MOVES <small>TAP: STEP-OVER · 2×: RAINBOW · SWIPE: DOUBLE TOUCH / ELASTICO · CIRCLE: ROULETTE</small>
         </button>
       </div>
       <button className="handedness-toggle" onClick={onToggleHandedness}> {leftHanded ? 'LEFT' : 'RIGHT'}-HANDED </button>
