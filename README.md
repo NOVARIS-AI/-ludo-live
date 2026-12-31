@@ -70,3 +70,8 @@ The match adapter tunes the pinned Open Clutch XI TeamBrain from fictional playe
 ## Stage 5 — Fluid Tactical Intelligence
 
 AURORA FC now adapts the pinned TeamBrain profile and formation shape through balanced, press, protect, possession and overload modes. See [Fluid Tactical Intelligence](docs/FLUID_TACTICAL_AI.md).
+
+
+## Stage 6 — Individual Football Intelligence
+
+Players now receive deterministic, attribute-derived identities (such as creator, box-to-box, ball-playing defender, poacher and wide runner). These profiles apply small bounded differences to on-ball/off-ball movement intent and execution quality while preserving the upstream TeamBrain as the authority for tactical choices. See [Individual Player Intelligence](docs/INDIVIDUAL_PLAYER_INTELLIGENCE.md). The previous mobile skill-action TypeScript union has also been corrected.
