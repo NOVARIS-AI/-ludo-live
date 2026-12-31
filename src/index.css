@@ -31,3 +31,5 @@
 .touch-skill small{font-size:7px;letter-spacing:.5px;color:#b6d3aa;font-weight:700}
 .touch-controls .touch-actions{max-width:310px}
 @media(max-width:560px){.touch-controls{min-height:218px}.touch-actions{max-width:none}.touch-actions button{min-height:34px}.touch-actions .touch-switch{min-height:25px}.touch-actions .touch-skill{min-height:42px}.touch-skill small{font-size:6px}}
+
+@media(min-width:851px){.field-actions>div{flex-wrap:wrap;justify-content:flex-end}.field-actions>div button{padding:9px 11px}}
