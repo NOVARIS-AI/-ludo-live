@@ -5,10 +5,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
-export type WorldPlayer = { id:number; side:'home'|'away'; x:number; y:number; number:number; speed:number };
+export type WorldPlayer = { id:number; side:'home'|'away'; x:number; y:number; number:number; speed:number; animation:number };
 type Props = { players:WorldPlayer[]; ball:{x:number;y:number}; running:boolean };
 type Rig = { root:THREE.Group; leftLeg:THREE.Group; rightLeg:THREE.Group; leftArm:THREE.Group; rightArm:THREE.Group };
-type AnimatedRig = { root:THREE.Group; mixer:THREE.AnimationMixer; idle:THREE.AnimationAction; jog:THREE.AnimationAction };
+type AnimatedRig = { root:THREE.Group; mixer:THREE.AnimationMixer; idle:THREE.AnimationAction; jog:THREE.AnimationAction; actions:Map<string,THREE.AnimationAction>; activeAction:string|null };
 type Runtime = { rigs:Map<number,Rig>; animated:Map<number,AnimatedRig>; ball:THREE.Mesh; controls:OrbitControls; renderer:THREE.WebGLRenderer };
 
 export default function FootballWorld3D({players,ball,running}:Props){
@@ -71,12 +71,41 @@ export default function FootballWorld3D({players,ball,running}:Props){
     const mixer=new THREE.AnimationMixer(model);
     const idle=mixer.clipAction(idleClip);
     const jog=mixer.clipAction(jogClip);
+    const actionNames=['Slide_Start','Slide_Loop','Slide_Exit','Roll','OverhandThrow','Yes','Dance_Loop','Crouch_Idle_Loop','Hit_Knockback','LayToIdle','Death01'];
+    const actions=new Map<string,THREE.AnimationAction>();
+    for(const name of actionNames){const clip=animationLibrary.animations.find(item=>item.name===name);if(clip){const action=mixer.clipAction(clip);action.setEffectiveWeight(0);action.play();actions.set(name,action);}}
     idle.setEffectiveWeight(1);jog.setEffectiveWeight(0);
     idle.play();if(jog!==idle)jog.play();
+    const kit=new THREE.Group();
+    const home=player.side==='home';
+    const shirt=document.createElement('canvas');shirt.width=512;shirt.height=512;
+    const ctx=shirt.getContext('2d');
+    if(ctx){
+      const primary=home?'#a9df65':'#d84c4c',secondary=home?'#173d2a':'#f0e9d8',trim=home?'#f2f1d8':'#1d2d4d';
+      ctx.fillStyle=primary;ctx.fillRect(0,0,512,512);
+      for(let x=0;x<512;x+=72){ctx.fillStyle=secondary;ctx.globalAlpha=.88;ctx.fillRect(x,0,30,512);}
+      ctx.globalAlpha=1;ctx.fillStyle=trim;ctx.fillRect(0,0,512,30);ctx.fillRect(0,482,512,30);
+      ctx.fillStyle=secondary;ctx.font='900 150px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeStyle=trim;ctx.lineWidth=12;ctx.strokeText(String(player.number),256,265);ctx.fillText(String(player.number),256,265);
+      ctx.font='bold 34px Arial';ctx.fillStyle=trim;ctx.fillText(home?'NOVARIS':'RIVALS',256,425);
+    }
+    const kitTexture=new THREE.CanvasTexture(shirt);kitTexture.colorSpace=THREE.SRGBColorSpace;kitTexture.anisotropy=4;
+    const jerseyMat=new THREE.MeshStandardMaterial({map:kitTexture,roughness:.78});
+    const shortsMat=new THREE.MeshStandardMaterial({color:home?'#183b2a':'#1c2945',roughness:.8});
+    const sockMat=new THREE.MeshStandardMaterial({color:home?'#e8eee2':'#f0e7dc',roughness:.8});
+    const bootMat=new THREE.MeshStandardMaterial({color:'#171b20',roughness:.55});
+    const jersey=new THREE.Mesh(new THREE.CapsuleGeometry(.355,.52,5,12),jerseyMat);jersey.position.y=1.16;jersey.scale.set(1,.94,.78);kit.add(jersey);
+    const shorts=new THREE.Mesh(new THREE.BoxGeometry(.54,.27,.39),shortsMat);shorts.position.y=.73;kit.add(shorts);
+    for(const x of [-.19,.19]){
+      const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.135,.15,.34,12),jerseyMat);sleeve.position.set(x*1.7,1.35,0);sleeve.rotation.z=x<0?-.22:.22;kit.add(sleeve);
+      const sock=new THREE.Mesh(new THREE.CylinderGeometry(.09,.105,.42,10),sockMat);sock.position.set(x,.32,0);kit.add(sock);
+      const boot=new THREE.Mesh(new THREE.BoxGeometry(.18,.105,.34),bootMat);boot.position.set(x,.085,.075);kit.add(boot);
+    }
+    kit.traverse(object=>{if(object instanceof THREE.Mesh){object.castShadow=true;object.receiveShadow=true;}});
+    characterRoot.add(kit);
     const previous=rigs.get(player.id);
     if(previous){scene.remove(previous.root);rigs.delete(player.id);}
     scene.add(characterRoot);
-    animated.set(player.id,{root:characterRoot,mixer,idle,jog});
+    animated.set(player.id,{root:characterRoot,mixer,idle,jog,actions,activeAction:null});
    }
   }).catch(error=>console.warn('CC0 skinned player assets could not be loaded; procedural player rigs remain active.',error));
   const createRig=(id:number)=>{const home=id<11;const rootRig=new THREE.Group();const shirtMat=new THREE.MeshStandardMaterial({color:home?'#a7e36d':'#e17d6d',roughness:.65});const shortsMat=new THREE.MeshStandardMaterial({color:home?'#18321e':'#202d48'});const skin=new THREE.MeshStandardMaterial({color:'#ad8062'});const socks=new THREE.MeshStandardMaterial({color:home?'#e9eee4':'#f4e8e4'});
@@ -92,7 +121,18 @@ export default function FootballWorld3D({players,ball,running}:Props){
   const resize=()=>{const w=root.clientWidth||640,h=root.clientHeight||360;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};const observer=new ResizeObserver(resize);observer.observe(root);resize();
   const clock=new THREE.Clock();let raf=0;let frame=0;const animate=()=>{raf=requestAnimationFrame(animate);frame++;const dt=Math.min(clock.getDelta(),.05);const state=latest.current;for(const p of state.players){
    const skinned=animated.get(p.id);
-   if(skinned){skinned.root.position.set((p.x-50)*.22,0,(p.y-50)*.34);skinned.root.rotation.y=p.side==='home'?Math.PI:0;const movement=Math.max(0,Math.min(1,p.speed/3.2));skinned.idle.setEffectiveWeight(1-movement);skinned.jog.setEffectiveWeight(movement);skinned.mixer.update(dt);continue;}
+   if(skinned){
+    skinned.root.position.set((p.x-50)*.22,0,(p.y-50)*.34);skinned.root.rotation.y=p.side==='home'?Math.PI:0;
+    const movement=Math.max(0,Math.min(1,p.speed/3.2));
+    const actionByState:Record<number,string>={3:'Slide_Loop',4:'Slide_Loop',5:'Hit_Knockback',6:'Roll',8:'OverhandThrow',9:'Yes',12:'Death01',13:'Crouch_Idle_Loop',14:'LayToIdle'};
+    const wanted=actionByState[p.animation]??null;
+    if(wanted!==skinned.activeAction){skinned.activeAction=wanted;const action=wanted?skinned.actions.get(wanted):undefined;if(action){action.reset();action.setEffectiveTimeScale(1);action.setEffectiveWeight(0);action.play();}}
+    const active=wanted?skinned.actions.get(wanted):undefined;
+    const actionWeight=active?1:0;
+    skinned.idle.setEffectiveWeight((1-movement)*(1-actionWeight));skinned.jog.setEffectiveWeight(movement*(1-actionWeight));
+    for(const [name,action] of skinned.actions){action.setEffectiveWeight(name===wanted?1:0);}
+    skinned.mixer.update(dt);continue;
+   }
    const rig=rigs.get(p.id);if(!rig)continue;rig.root.position.set((p.x-50)*.22,0,(p.y-50)*.34);rig.root.rotation.y=p.side==='home'?Math.PI:0;const phase=frame*.16+p.id*1.7;const swing=state.running?Math.sin(phase)*.58:Math.sin(phase*.35)*.025;rig.leftLeg.rotation.x=swing;rig.rightLeg.rotation.x=-swing;rig.leftArm.rotation.x=-swing*.6;rig.rightArm.rotation.x=swing*.6;rig.root.position.y=state.running?Math.abs(Math.sin(phase*2))*.035:0;}
    ballMesh.position.set((state.ball.x-50)*.22,.24+ (state.running?Math.abs(Math.sin(frame*.18))*.1:0),(state.ball.y-50)*.34);controls.update();renderer.render(scene,camera);};animate();
   runtime.current={rigs,animated,ball:ballMesh,controls,renderer};
