@@ -3,3 +3,23 @@
 .world3d{margin-top:14px;border:1px solid #ffffff1b;border-radius:12px;background:#0b1b13;overflow:hidden}.world3d-head{display:flex;justify-content:space-between;padding:12px 14px;color:#a7e36d;font-size:9px;font-weight:800;letter-spacing:1.5px}.world3d-head small{color:#849687;font-size:8px}.world3d-canvas{height:clamp(230px,34vw,390px);width:100%;overflow:hidden}.world3d-canvas canvas{display:block;width:100%;height:100%}.world3d p{margin:0;padding:9px 13px;color:#8fa091;font-size:9px;border-top:1px solid #ffffff12}@media(max-width:560px){.world3d-canvas{height:260px}.world3d-head small{font-size:6px}}
 
 .field-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px;background:#102218;border:1px solid #ffffff18;border-radius:9px}.field-actions>span{font-size:8px;letter-spacing:1.4px;color:#a7e36d;font-weight:800}.field-actions>div{display:flex;gap:7px}.field-actions button{background:#1b3524;border:1px solid #ffffff20;border-radius:6px;color:#eef5ec;padding:10px 15px;font-size:9px;font-weight:800;letter-spacing:1px}.field-actions button.action-shoot{background:#a7e36d;color:#102012;border-color:#a7e36d}@media(max-width:430px){.field-actions{align-items:flex-start;flex-direction:column}.field-actions>div{width:100%}.field-actions button{flex:1;padding:11px 5px}}
+
+/* Stage 1: multi-touch mobile match controls */
+.touch-controls{display:none;position:relative;min-height:164px;margin:12px 0 0;padding:12px 14px;border:1px solid #ffffff20;border-radius:12px;background:linear-gradient(110deg,#102318,#0b1912);align-items:center;justify-content:space-between;gap:14px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.joystick-zone{width:138px;height:138px;flex:0 0 138px;position:relative;display:grid;place-items:center;touch-action:none}
+.joystick-ring{width:112px;height:112px;border:2px solid #a7e36d66;border-radius:50%;background:radial-gradient(circle,#1c3b27 0%,#102318 72%);display:grid;place-items:center;box-shadow:inset 0 0 20px #0008,0 0 18px #a7e36d12}
+.joystick-knob{width:47px;height:47px;border-radius:50%;background:linear-gradient(145deg,#c1f58a,#6fb94d);border:2px solid #e7ffd2;box-shadow:0 4px 12px #0009;pointer-events:none}
+.control-caption{position:absolute;bottom:0;font-size:8px;font-weight:900;letter-spacing:2px;color:#9ab69a}
+.touch-actions{display:flex;flex:1;flex-direction:column;gap:8px;max-width:260px}
+.touch-action-row{display:flex;gap:8px}
+.touch-actions button{min-height:42px;flex:1;border-radius:8px;border:1px solid #ffffff24;background:#1b3825;color:#f2f7ed;font-size:10px;font-weight:900;letter-spacing:1px;touch-action:manipulation}
+.touch-actions .touch-shoot{background:#a7e36d;color:#102012;border-color:#c2f38e}
+.touch-actions .touch-sprint{background:#294b34}
+.touch-actions .touch-tackle{background:#5b302b}
+.touch-actions .touch-switch{min-height:30px;align-self:flex-end;flex:0 0 auto;padding:0 13px;font-size:8px;color:#b7d9aa}
+.handedness-toggle{position:absolute;left:14px;top:10px;border:0;background:transparent;color:#829b86;font-size:7px;font-weight:800;letter-spacing:1px;padding:2px}
+.touch-controls.left-handed{flex-direction:row-reverse}
+.touch-controls.left-handed .touch-actions .touch-switch{align-self:flex-start}
+.touch-controls.left-handed .handedness-toggle{left:auto;right:14px}
+@media(max-width:850px){.touch-controls{display:flex}.field-actions{display:none}}
+@media(max-width:560px){.touch-controls{min-height:150px;padding:9px 8px;gap:4px}.joystick-zone{width:116px;height:128px;flex-basis:116px}.joystick-ring{width:100px;height:100px}.joystick-knob{width:43px;height:43px}.touch-actions{gap:7px}.touch-actions button{min-height:40px;font-size:9px}.touch-actions .touch-switch{min-height:27px}.handedness-toggle{top:5px}}
