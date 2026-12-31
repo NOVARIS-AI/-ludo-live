@@ -1,7 +1,7 @@
 import { Match } from '../../vendor/open-clutch-xi/src/sim/match';
 import { FORMATIONS, type Difficulty, type Formation } from '../../vendor/open-clutch-xi/src/sim/config';
 import { emptyInput } from '../../vendor/open-clutch-xi/src/sim/human';
-import { installPlayerAttributeEffects, type PlayerAttributes } from './playerAttributes';
+import { installPlayerAttributeEffects, type AuroraSkillMove, type PlayerAttributes } from './playerAttributes';
 
 export type AuroraDifficulty = 'Amateur' | 'Pro' | 'World Class';
 export type AuroraFormation = '4-3-3' | '4-4-2';
@@ -18,6 +18,7 @@ export interface AuroraCommand {
   lob?: boolean;
   header?: boolean;
   skill?: { x: number; z: number };
+  skillMove?: AuroraSkillMove;
 }
 
 export interface AuroraPlayer {
@@ -32,6 +33,7 @@ export interface AuroraPlayer {
   speed: number;
   animation: number;
   attributes: PlayerAttributes;
+  skillStyle: number;
 }
 
 export interface AuroraSnapshot {
@@ -137,7 +139,7 @@ export class AuroraFootballEngine {
         input.buttons.lob.released = true;
         input.buttons.lob.held = 0.35;
       }
-      if (index === 0 && command.skill) {
+      if (index === 0 && (command.skill || command.skillMove)) {
         input.buttons.skill.pressed = true;
         input.buttons.skill.down = true;
       }
@@ -145,7 +147,13 @@ export class AuroraFootballEngine {
         input.buttons.tackle.pressed = true;
         input.buttons.tackle.down = true;
       }
+      if (index === 0 && command.skillMove) {
+        (this.match.world as typeof this.match.world & { auroraSkillMove?: AuroraSkillMove }).auroraSkillMove = command.skillMove;
+      }
       this.match.step(FIXED_DT, input);
+      if (index === 0 && command.skillMove) {
+        (this.match.world as typeof this.match.world & { auroraSkillMove?: AuroraSkillMove }).auroraSkillMove = undefined;
+      }
     }
     return this.snapshot();
   }
@@ -164,6 +172,7 @@ export class AuroraFootballEngine {
       speed: player.speed,
       animation: player.anim,
       attributes: this.attributes.get(player.id)!,
+      skillStyle: (player as typeof player & { auroraSkillStyle?: number }).auroraSkillStyle ?? 0,
     }));
     const ball = this.match.world.ball;
     return {
