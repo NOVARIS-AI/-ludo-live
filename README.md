@@ -60,3 +60,8 @@ git submodule update --init --recursive
 ## Licensing and attribution
 
 Open Clutch XI is Copyright (c) 2026 Christopher Guindon and is licensed under EPL-2.0. Its source is included as a pinned submodule, not copied into AURORA FC files. Preserve the upstream licence and notices when distributing builds. See `THIRD_PARTY_NOTICES.md` for provenance.
+
+
+## Stage 4 — Advanced Football AI
+
+The match adapter tunes the pinned Open Clutch XI TeamBrain from fictional player ratings and live match context. Teams adapt between balanced, press and protect plans based on the score and match minute. See docs/ADVANCED_FOOTBALL_AI.md.

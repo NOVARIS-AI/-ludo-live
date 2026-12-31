@@ -1,7 +1,8 @@
 import { Match } from '../../vendor/open-clutch-xi/src/sim/match';
-import { FORMATIONS, type Difficulty, type Formation } from '../../vendor/open-clutch-xi/src/sim/config';
+import { FORMATIONS, type AIProfile, type Difficulty, type Formation } from '../../vendor/open-clutch-xi/src/sim/config';
 import { emptyInput } from '../../vendor/open-clutch-xi/src/sim/human';
 import { installPlayerAttributeEffects, type AuroraSkillMove, type PlayerAttributes } from './playerAttributes';
+import { deriveAuroraTacticalProfile, type AuroraTacticalMode } from './auroraTacticalAI';
 
 export type AuroraDifficulty = 'Amateur' | 'Pro' | 'World Class';
 export type AuroraFormation = '4-3-3' | '4-4-2';
@@ -61,6 +62,8 @@ export class AuroraFootballEngine {
   private match!: Match;
   private feed: { minute: number; text: string }[] = [];
   private attributes = new Map<number, PlayerAttributes>();
+  private readonly baseProfiles: [AIProfile, AIProfile];
+  private tacticalModes: [AuroraTacticalMode, AuroraTacticalMode] = ['balanced', 'balanced'];
 
   constructor(difficulty: AuroraDifficulty = 'Pro', formation: AuroraFormation = '4-4-2') {
     const available = FORMATIONS['11v11'];
@@ -85,6 +88,11 @@ export class AuroraFootballEngine {
     }
 
     this.attributes = installPlayerAttributeEffects(this.match);
+    this.baseProfiles = [
+      { ...this.match.brains[0].profile },
+      { ...this.match.brains[1].profile },
+    ];
+    this.updateTacticalProfiles(false);
     this.feed.push({ minute: 0, text: 'Open Clutch XI simulation ready. Kick-off.' });
     this.match.events.on('goal', (event) => {
       this.pushEvent(event.team === 0 ? 'GOAL! NOVARIS FC scores.' : 'GOAL! RIVALS FC scores.');
@@ -102,6 +110,47 @@ export class AuroraFootballEngine {
     });
   }
 
+  /**
+   * Tune the existing upstream TeamBrain at the simulation boundary. It remains responsible
+   * for all player decisions; this adapter adjusts its tactical parameters only.
+   */
+  private updateTacticalProfiles(announce = true): void {
+    const world = this.match.world;
+    for (const team of [0, 1] as const) {
+      const players = world.players.filter((player) => player.team === team && !player.sentOff);
+      const outfieldRatings = players.filter((player) => !player.isGK)
+        .map((player) => this.attributes.get(player.id))
+        .filter((value): value is PlayerAttributes => Boolean(value));
+      const keeper = players.find((player) => player.isGK);
+      const keeperRatings = keeper ? this.attributes.get(keeper.id) : undefined;
+      const goalsFor = this.match.score[team];
+      const goalsAgainst = this.match.score[team === 0 ? 1 : 0];
+      const ballProgress = (world.ball.pos.x * world.attackDir(team)) / (world.pitch.length / 2);
+      const averageStamina = players.length
+        ? players.reduce((sum, player) => sum + player.stamina, 0) / players.length
+        : 0.65;
+      const { profile, mode } = deriveAuroraTacticalProfile(this.baseProfiles[team], outfieldRatings, {
+        minute: this.match.minute,
+        goalsFor,
+        goalsAgainst,
+        ballProgress,
+        averageStamina,
+        keeper: keeperRatings,
+      });
+      this.match.brains[team].profile = profile;
+      if (announce && mode !== this.tacticalModes[team] && this.match.phase === 'playing') {
+        const club = team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
+        const message = mode === 'press'
+          ? club + ' increases the press and sends more runners forward.'
+          : mode === 'protect'
+            ? club + ' protects its lead and keeps a tighter defensive shape.'
+            : club + ' returns to a balanced tactical approach.';
+        this.pushEvent(message);
+      }
+      this.tacticalModes[team] = mode;
+    }
+  }
+
   private pushEvent(text: string): void {
     this.feed.unshift({ minute: Math.floor(this.match.minute), text });
     this.feed = this.feed.slice(0, 8);
@@ -114,6 +163,7 @@ export class AuroraFootballEngine {
 
   advance(command: AuroraCommand = {}, steps = 1): AuroraSnapshot {
     const count = clamp(Math.floor(steps), 1, 24);
+    this.updateTacticalProfiles();
     for (let index = 0; index < count; index += 1) {
       const input = emptyInput();
       input.move.x = clamp(index === 0 && command.skill ? command.skill.x : command.moveX ?? 0, -1, 1);
