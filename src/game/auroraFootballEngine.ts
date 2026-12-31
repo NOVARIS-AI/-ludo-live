@@ -3,6 +3,7 @@ import { FORMATIONS, type AIProfile, type Difficulty, type Formation } from '../
 import { emptyInput } from '../../vendor/open-clutch-xi/src/sim/human';
 import { installPlayerAttributeEffects, type AuroraSkillMove, type PlayerAttributes } from './playerAttributes';
 import { deriveAuroraTacticalProfile, type AuroraTacticalMode } from './auroraTacticalAI';
+import { applyOpponentResponse, AuroraOpponentModel, type AuroraOpponentThreat } from './auroraOpponentIntelligence';
 
 export type AuroraDifficulty = 'Amateur' | 'Pro' | 'World Class';
 export type AuroraFormation = '4-3-3' | '4-4-2';
@@ -65,6 +66,8 @@ export class AuroraFootballEngine {
   private readonly baseProfiles: [AIProfile, AIProfile];
   private readonly baseFormations: [Formation, Formation];
   private tacticalModes: [AuroraTacticalMode, AuroraTacticalMode] = ['balanced', 'balanced'];
+  private readonly opponentModels: [AuroraOpponentModel, AuroraOpponentModel] = [new AuroraOpponentModel(), new AuroraOpponentModel()];
+  private opponentThreats: [AuroraOpponentThreat, AuroraOpponentThreat] = ['balanced', 'balanced'];
 
   constructor(difficulty: AuroraDifficulty = 'Pro', formation: AuroraFormation = '4-4-2') {
     const available = FORMATIONS['11v11'];
@@ -89,6 +92,20 @@ export class AuroraFootballEngine {
     }
 
     this.attributes = installPlayerAttributeEffects(this.match);
+    this.match.world.events.on('kick', (event) => {
+      const attacker = this.match.world.players[event.playerId];
+      const lastKick = this.match.world.lastKick;
+      if (!attacker || !lastKick || lastKick.playerId !== event.playerId) return;
+      const defendingTeam = attacker.team === 0 ? 1 : 0;
+      this.opponentModels[defendingTeam].observe(
+        event.kind,
+        lastKick.fromX,
+        lastKick.fromZ,
+        this.match.world.attackDir(attacker.team),
+        this.match.pitch.length,
+        this.match.pitch.width,
+      );
+    });
     this.baseProfiles = [
       { ...this.match.brains[0].profile },
       { ...this.match.brains[1].profile },
@@ -144,8 +161,21 @@ export class AuroraFootballEngine {
         averageStamina,
         keeper: keeperRatings,
       });
-      this.match.brains[team].profile = profile;
-      this.match.brains[team].formation = formation;
+      const opponentResponse = applyOpponentResponse(profile, formation, this.opponentModels[team].read());
+      this.match.brains[team].profile = opponentResponse.profile;
+      this.match.brains[team].formation = opponentResponse.formation;
+      if (announce && opponentResponse.threat !== this.opponentThreats[team] && opponentResponse.threat !== 'balanced' && this.match.phase === 'playing') {
+        const club = team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
+        const threatText: Record<Exclude<AuroraOpponentThreat, 'balanced'>, string> = {
+          wide: 'wide attacks',
+          central: 'central attacks',
+          direct: 'direct balls',
+          through: 'through balls',
+          shooting: 'frequent shooting',
+        };
+        this.pushEvent(club + ' adjusts its defensive shape after reading the opponent’s ' + threatText[opponentResponse.threat] + '.');
+      }
+      this.opponentThreats[team] = opponentResponse.threat;
       if (announce && mode !== this.tacticalModes[team] && this.match.phase === 'playing') {
         const club = team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
         const messages: Record<AuroraTacticalMode, string> = {
