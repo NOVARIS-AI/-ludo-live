@@ -117,7 +117,7 @@ export default function MobileControls({ onInputChange, onAction, leftHanded, on
         </div>
         <div className="touch-action-row">
           <button className="touch-through" onClick={() => onAction('through')}>THROUGH</button>
-          <button className="touch-lob" onClick={() => onAction('lob')}>LOB / CROSS</button>
+          <button className="touch-lob" onClick={() => onAction('lob')}>LOB PASS</button>
         </div>
         <div className="touch-action-row">
           <button className="touch-sprint" onPointerDown={() => { sprintHeld.current = true; onInputChange({ ...movement.current, sprint: true }); }} onPointerUp={() => { sprintHeld.current = false; onInputChange({ ...movement.current, sprint: false }); }} onPointerCancel={() => { sprintHeld.current = false; onInputChange({ ...movement.current, sprint: false }); }}>SPRINT</button>
