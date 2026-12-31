@@ -80,3 +80,8 @@ Players now receive deterministic, attribute-derived identities (such as creator
 ## Stage 7 — Opponent Intelligence
 
 A match-local opponent model observes kick types and pitch channels, waits for sufficient evidence, then adapts defensive width, depth, pressing and marking to recurring wide, central, direct, through-ball or shooting tendencies. It is deterministic, event-driven and keeps Open Clutch XI as the authoritative simulation. See [Opponent Intelligence](docs/OPPONENT_INTELLIGENCE.md).
+
+
+## Stage 8 — Advanced Team Coordination
+
+AURORA FC now coordinates support lanes, overlapping wide runs, compact pressing traps and defensive recovery through bounded team-shape and TeamBrain profile adaptation. The upstream simulation remains authoritative; one-two combinations are encouraged through support positioning rather than forced scripted sequences. See [Advanced Team Coordination](docs/ADVANCED_TEAM_COORDINATION.md).
