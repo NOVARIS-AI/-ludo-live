@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 
 export type TouchInput = { moveX: number; moveZ: number; sprint: boolean };
 export type SkillDirection = { x: number; y: number };
-export type MatchAction = 'pass' | 'shoot' | 'header' | 'through' | 'lob' | 'tackle' | 'slide' | 'switch' | 'skill';
+export type MatchAction = 'pass' | 'shoot' | 'header' | 'through' | 'lob' | 'tackle' | 'slide' | 'switch' | 'skill' | 'doubleTouch' | 'roulette' | 'marseille' | 'elastico' | 'rainbow';
 type Props = {
   onInputChange: (input: TouchInput) => void;
   onAction: (action: MatchAction, direction?: SkillDirection) => void;
