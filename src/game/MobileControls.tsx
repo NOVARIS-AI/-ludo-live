@@ -16,6 +16,7 @@ export default function MobileControls({ onInputChange, onAction, leftHanded, on
   const movement = useRef({ moveX: 0, moveZ: 0 });
   const sprintHeld = useRef(false);
   const tapTimer = useRef<number | null>(null);
+  const pendingTap = useRef<MatchAction | null>(null);
   const skillPointer = useRef<{ id: number; x: number; y: number } | null>(null);
   const [stick, setStick] = useState({ x: 0, y: 0 });
 
@@ -52,14 +53,21 @@ export default function MobileControls({ onInputChange, onAction, leftHanded, on
   };
 
   const doubleTapAction = (single: MatchAction, double: MatchAction) => {
-    if (tapTimer.current !== null) {
+    if (tapTimer.current !== null && pendingTap.current === single) {
       window.clearTimeout(tapTimer.current);
       tapTimer.current = null;
+      pendingTap.current = null;
       onAction(double);
       return;
     }
+    if (tapTimer.current !== null && pendingTap.current) {
+      window.clearTimeout(tapTimer.current);
+      onAction(pendingTap.current);
+    }
+    pendingTap.current = single;
     tapTimer.current = window.setTimeout(() => {
       tapTimer.current = null;
+      pendingTap.current = null;
       onAction(single);
     }, 230);
   };
