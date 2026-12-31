@@ -39,6 +39,14 @@ export interface AuroraPlayer {
   animation: number;
   attributes: PlayerAttributes;
   skillStyle: number;
+  facing: number;
+  lean: number;
+  intent: number;
+  stamina: number;
+  gaitPhase: number;
+  mood: number;
+  gesture: number;
+  isGoalkeeper: boolean;
 }
 
 export interface AuroraSnapshot {
@@ -324,6 +332,14 @@ export class AuroraFootballEngine {
       animation: player.anim,
       attributes: this.attributes.get(player.id)!,
       skillStyle: (player as typeof player & { auroraSkillStyle?: number }).auroraSkillStyle ?? 0,
+      facing: player.facing,
+      lean: player.lean,
+      intent: player.intent,
+      stamina: player.stamina,
+      gaitPhase: player.gaitPhase,
+      mood: player.mood,
+      gesture: player.gesture,
+      isGoalkeeper: player.isGK,
     }));
     const ball = this.match.world.ball;
     return {
