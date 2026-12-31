@@ -49,9 +49,8 @@ export default function FootballWorld3D({players,ball,running}:Props){
   const rigs=new Map<number,Rig>();
   const animated=new Map<number,AnimatedRig>();
   let disposed=false;
-  const assetBase='../../vendor/open-clutch-xi/public/assets/';
-  const playerAsset=new URL(assetBase+'player.glb',import.meta.url).href;
-  const animationAsset=new URL(assetBase+'anims.glb',import.meta.url).href;
+  const playerAsset=new URL('../../vendor/open-clutch-xi/public/assets/player.glb',import.meta.url).href;
+  const animationAsset=new URL('../../vendor/open-clutch-xi/public/assets/anims.glb',import.meta.url).href;
   const characterLoader=new GLTFLoader();
   characterLoader.setMeshoptDecoder(MeshoptDecoder);
   Promise.all([characterLoader.loadAsync(playerAsset),characterLoader.loadAsync(animationAsset)]).then(([body,animationLibrary])=>{
