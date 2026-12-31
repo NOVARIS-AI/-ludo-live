@@ -53,7 +53,7 @@ type MutableSteering = {
   steer: (x: number, z: number, dt: number) => void;
 };
 
-type SkillWorld = World & {
+type SkillWorldMethods = {
   performSkill: (player: Player, direction: { x: number; z: number }) => void;
 };
 
@@ -63,7 +63,8 @@ type SkillWorld = World & {
  */
 export function installPlayerAttributeEffects(match: Match): Map<number, PlayerAttributes> {
   const ratings = new Map<number, PlayerAttributes>();
-  const world = match.world as SkillWorld;
+  const world = match.world;
+  const skillWorld = world as unknown as SkillWorldMethods;
 
   for (const player of world.players) {
     const stats = createPlayerAttributes(player);
@@ -98,8 +99,8 @@ export function installPlayerAttributeEffects(match: Match): Map<number, PlayerA
     };
   }
 
-  const baseSkill = world.performSkill.bind(world);
-  world.performSkill = (player, direction) => {
+  const baseSkill = skillWorld.performSkill.bind(world);
+  skillWorld.performSkill = (player, direction) => {
     baseSkill(player, direction);
     const stats = ratings.get(player.id);
     if (!stats) return;
