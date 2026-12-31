@@ -8,7 +8,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 export type WorldPlayer = { id:number; side:'home'|'away'; x:number; y:number; number:number; speed:number; animation:number };
 type Props = { players:WorldPlayer[]; ball:{x:number;y:number}; running:boolean };
 type Rig = { root:THREE.Group; leftLeg:THREE.Group; rightLeg:THREE.Group; leftArm:THREE.Group; rightArm:THREE.Group };
-type AnimatedRig = { root:THREE.Group; mixer:THREE.AnimationMixer; idle:THREE.AnimationAction; jog:THREE.AnimationAction; actions:Map<string,THREE.AnimationAction>; activeAction:string|null };
+type AnimatedRig = { root:THREE.Group; mixer:THREE.AnimationMixer; idle:THREE.AnimationAction; walk:THREE.AnimationAction; jog:THREE.AnimationAction; sprint:THREE.AnimationAction; actions:Map<string,THREE.AnimationAction>; activeAction:string|null };
 type Runtime = { rigs:Map<number,Rig>; animated:Map<number,AnimatedRig>; ball:THREE.Mesh; controls:OrbitControls; renderer:THREE.WebGLRenderer };
 
 export default function FootballWorld3D({players,ball,running}:Props){
@@ -56,8 +56,10 @@ export default function FootballWorld3D({players,ball,running}:Props){
   Promise.all([characterLoader.loadAsync(playerAsset),characterLoader.loadAsync(animationAsset)]).then(([body,animationLibrary])=>{
    if(disposed)return;
    const idleClip=animationLibrary.animations.find(clip=>clip.name==='Idle_Loop')??animationLibrary.animations[0];
-   const jogClip=animationLibrary.animations.find(clip=>clip.name==='Jog_Fwd_Loop')??animationLibrary.animations.find(clip=>clip.name==='Walk_Loop')??idleClip;
-   if(!idleClip||!jogClip)throw new Error('The CC0 character animation library contains no usable locomotion clips.');
+   const walkClip=animationLibrary.animations.find(clip=>clip.name==='Walk_Loop')??idleClip;
+   const jogClip=animationLibrary.animations.find(clip=>clip.name==='Jog_Fwd_Loop')??walkClip;
+   const sprintClip=animationLibrary.animations.find(clip=>clip.name==='Sprint_Loop')??jogClip;
+   if(!idleClip||!jogClip||!walkClip||!sprintClip)throw new Error('The CC0 character animation library contains no usable locomotion clips.');
    for(const player of latest.current.players){
     const model=SkeletonUtils.clone(body.scene);
     model.traverse(object=>{if(object instanceof THREE.Mesh){object.castShadow=true;object.receiveShadow=true;object.frustumCulled=false;}});
@@ -70,12 +72,14 @@ export default function FootballWorld3D({players,ball,running}:Props){
     characterRoot.add(model);
     const mixer=new THREE.AnimationMixer(model);
     const idle=mixer.clipAction(idleClip);
+    const walk=mixer.clipAction(walkClip);
     const jog=mixer.clipAction(jogClip);
+    const sprint=mixer.clipAction(sprintClip);
     const actionNames=['Slide_Start','Slide_Loop','Slide_Exit','Roll','OverhandThrow','Yes','Dance_Loop','Crouch_Idle_Loop','Hit_Knockback','LayToIdle','Death01'];
     const actions=new Map<string,THREE.AnimationAction>();
     for(const name of actionNames){const clip=animationLibrary.animations.find(item=>item.name===name);if(clip){const action=mixer.clipAction(clip);action.setEffectiveWeight(0);action.play();actions.set(name,action);}}
-    idle.setEffectiveWeight(1);jog.setEffectiveWeight(0);
-    idle.play();if(jog!==idle)jog.play();
+    idle.setEffectiveWeight(1);walk.setEffectiveWeight(0);jog.setEffectiveWeight(0);sprint.setEffectiveWeight(0);
+    idle.play();if(walk!==idle)walk.play();if(jog!==walk)jog.play();if(sprint!==jog)sprint.play();
     const kit=new THREE.Group();
     const home=player.side==='home';
     const shirt=document.createElement('canvas');shirt.width=512;shirt.height=512;
@@ -105,7 +109,7 @@ export default function FootballWorld3D({players,ball,running}:Props){
     const previous=rigs.get(player.id);
     if(previous){scene.remove(previous.root);rigs.delete(player.id);}
     scene.add(characterRoot);
-    animated.set(player.id,{root:characterRoot,mixer,idle,jog,actions,activeAction:null});
+    animated.set(player.id,{root:characterRoot,mixer,idle,walk,jog,sprint,actions,activeAction:null});
    }
   }).catch(error=>console.warn('CC0 skinned player assets could not be loaded; procedural player rigs remain active.',error));
   const createRig=(id:number)=>{const home=id<11;const rootRig=new THREE.Group();const shirtMat=new THREE.MeshStandardMaterial({color:home?'#a7e36d':'#e17d6d',roughness:.65});const shortsMat=new THREE.MeshStandardMaterial({color:home?'#18321e':'#202d48'});const skin=new THREE.MeshStandardMaterial({color:'#ad8062'});const socks=new THREE.MeshStandardMaterial({color:home?'#e9eee4':'#f4e8e4'});
@@ -123,20 +127,23 @@ export default function FootballWorld3D({players,ball,running}:Props){
    const skinned=animated.get(p.id);
    if(skinned){
     skinned.root.position.set((p.x-50)*.22,0,(p.y-50)*.34);skinned.root.rotation.y=p.side==='home'?Math.PI:0;
-    const movement=Math.max(0,Math.min(1,p.speed/3.2));
-    const actionByState:Record<number,string>={3:'Slide_Loop',4:'Slide_Loop',5:'Hit_Knockback',6:'Roll',8:'OverhandThrow',9:'Yes',12:'Death01',13:'Crouch_Idle_Loop',14:'LayToIdle'};
+    const speed=Math.max(0,p.speed);
+    const actionByState:Record<number,string>={3:'Hit_Knockback',4:'Slide_Loop',5:'Hit_Knockback',6:'Roll',8:'OverhandThrow',9:'Yes',12:'Death01',13:'Crouch_Idle_Loop',14:'LayToIdle'};
     const wanted=actionByState[p.animation]??null;
     if(wanted!==skinned.activeAction){skinned.activeAction=wanted;const action=wanted?skinned.actions.get(wanted):undefined;if(action){action.reset();action.setEffectiveTimeScale(1);action.setEffectiveWeight(0);action.play();}}
     const active=wanted?skinned.actions.get(wanted):undefined;
     const actionWeight=active?1:0;
-    skinned.idle.setEffectiveWeight((1-movement)*(1-actionWeight));skinned.jog.setEffectiveWeight(movement*(1-actionWeight));
+    const clamp01=(value:number)=>Math.max(0,Math.min(1,value));
+    let idleW=clamp01(1-speed/.45),walkW=clamp01((speed-.15)/1.35)*(1-clamp01((speed-1.5)/1.2)),jogW=clamp01((speed-1.1)/1.7)*(1-clamp01((speed-2.8)/1.2)),sprintW=clamp01((speed-2.6)/1.4);
+    const total=Math.max(.001,idleW+walkW+jogW+sprintW);idleW/=total;walkW/=total;jogW/=total;sprintW/=total;
+    skinned.idle.setEffectiveWeight(idleW*(1-actionWeight));skinned.walk.setEffectiveWeight(walkW*(1-actionWeight));skinned.jog.setEffectiveWeight(jogW*(1-actionWeight));skinned.sprint.setEffectiveWeight(sprintW*(1-actionWeight));
     for(const [name,action] of skinned.actions){action.setEffectiveWeight(name===wanted?1:0);}
     skinned.mixer.update(dt);continue;
    }
    const rig=rigs.get(p.id);if(!rig)continue;rig.root.position.set((p.x-50)*.22,0,(p.y-50)*.34);rig.root.rotation.y=p.side==='home'?Math.PI:0;const phase=frame*.16+p.id*1.7;const swing=state.running?Math.sin(phase)*.58:Math.sin(phase*.35)*.025;rig.leftLeg.rotation.x=swing;rig.rightLeg.rotation.x=-swing;rig.leftArm.rotation.x=-swing*.6;rig.rightArm.rotation.x=swing*.6;rig.root.position.y=state.running?Math.abs(Math.sin(phase*2))*.035:0;}
    ballMesh.position.set((state.ball.x-50)*.22,.24+ (state.running?Math.abs(Math.sin(frame*.18))*.1:0),(state.ball.y-50)*.34);controls.update();renderer.render(scene,camera);};animate();
   runtime.current={rigs,animated,ball:ballMesh,controls,renderer};
-  return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();controls.dispose();for(const character of animated.values())character.mixer.stopAllAction();renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const m=o.material;if(Array.isArray(m))m.forEach(v=>v.dispose());else m.dispose();}});if(root.contains(renderer.domElement))root.removeChild(renderer.domElement);runtime.current=null;};
+  return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();controls.dispose();for(const character of animated.values())character.mixer.stopAllAction();renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];for(const material of materials){for(const value of Object.values(material)){if(value instanceof THREE.Texture)value.dispose();}material.dispose();}}});if(root.contains(renderer.domElement))root.removeChild(renderer.domElement);runtime.current=null;};
  },[]);
  return <section className="world3d"><div className="world3d-head"><span>3D MATCH WORLD</span><small>DRAG TO ORBIT · PINCH TO ZOOM</small></div><div className="world3d-canvas" ref={host}/><p>Original football simulation · CC0 skinned player models and locomotion clips · interactive camera.</p></section>;
 }
