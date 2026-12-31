@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
-export type WorldPlayer = { id:number; side:'home'|'away'; x:number; y:number; number:number; speed:number; animation:number };
+export type WorldPlayer = { id:number; side:'home'|'away'; x:number; y:number; height:number; number:number; speed:number; animation:number };
 type Props = { players:WorldPlayer[]; ball:{x:number;y:number;height?:number}; running:boolean };
 type Rig = { root:THREE.Group; leftLeg:THREE.Group; rightLeg:THREE.Group; leftArm:THREE.Group; rightArm:THREE.Group };
 type AnimatedRig = { root:THREE.Group; mixer:THREE.AnimationMixer; idle:THREE.AnimationAction; walk:THREE.AnimationAction; jog:THREE.AnimationAction; sprint:THREE.AnimationAction; actions:Map<string,THREE.AnimationAction>; activeAction:string|null };
@@ -131,9 +131,9 @@ export default function FootballWorld3D({players,ball,running}:Props){
   const clock=new THREE.Clock();let raf=0;let frame=0;const animate=()=>{raf=requestAnimationFrame(animate);frame++;const dt=Math.min(clock.getDelta(),.05);const state=latest.current;for(const p of state.players){
    const skinned=animated.get(p.id);
    if(skinned){
-    skinned.root.position.set((p.x-50)*.22,0,(p.y-50)*.34);skinned.root.rotation.y=(p.side==='home'?Math.PI:0)+(p.animation===11?Math.sin(clock.elapsedTime*25+p.id)*.22:0);skinned.root.rotation.z=p.animation===11?Math.sin(clock.elapsedTime*30+p.id)*.09:0;
+    skinned.root.position.set((p.x-50)*.22,p.height,(p.y-50)*.34);skinned.root.rotation.y=(p.side==='home'?Math.PI:0)+(p.animation===11?Math.sin(clock.elapsedTime*25+p.id)*.22:0);skinned.root.rotation.z=p.animation===11?Math.sin(clock.elapsedTime*30+p.id)*.09:p.animation===10?-.13:0;
     const speed=Math.max(0,p.speed);
-    const actionByState:Record<number,string>={3:'Hit_Knockback',4:'Slide_Loop',5:'Hit_Knockback',6:'Roll',8:'OverhandThrow',9:'Yes',12:'Death01',13:'Crouch_Idle_Loop',14:'LayToIdle'};
+    const actionByState:Record<number,string>={3:'Hit_Knockback',4:'Slide_Loop',5:'Hit_Knockback',6:'Roll',8:'OverhandThrow',9:'Yes',10:'Jump_Start',12:'Death01',13:'Crouch_Idle_Loop',14:'LayToIdle'};
     const wanted=actionByState[p.animation]??null;
     if(wanted!==skinned.activeAction){skinned.activeAction=wanted;const action=wanted?skinned.actions.get(wanted):undefined;if(action){action.reset();action.setEffectiveTimeScale(1);action.setEffectiveWeight(0);action.play();}}
     const active=wanted?skinned.actions.get(wanted):undefined;
@@ -145,7 +145,7 @@ export default function FootballWorld3D({players,ball,running}:Props){
     for(const [name,action] of skinned.actions){action.setEffectiveWeight(name===wanted?1:0);}
     skinned.mixer.update(dt);continue;
    }
-   const rig=rigs.get(p.id);if(!rig)continue;rig.root.position.set((p.x-50)*.22,0,(p.y-50)*.34);rig.root.rotation.y=(p.side==='home'?Math.PI:0)+(p.animation===11?Math.sin(clock.elapsedTime*25+p.id)*.22:0);rig.root.rotation.z=p.animation===11?Math.sin(clock.elapsedTime*30+p.id)*.09:0;const phase=frame*.16+p.id*1.7;const swing=state.running?Math.sin(phase)*.58:Math.sin(phase*.35)*.025;rig.leftLeg.rotation.x=swing;rig.rightLeg.rotation.x=-swing;rig.leftArm.rotation.x=-swing*.6;rig.rightArm.rotation.x=swing*.6;rig.root.position.y=state.running?Math.abs(Math.sin(phase*2))*.035:0;}
+   const rig=rigs.get(p.id);if(!rig)continue;rig.root.position.set((p.x-50)*.22,p.height,(p.y-50)*.34);rig.root.rotation.y=(p.side==='home'?Math.PI:0)+(p.animation===11?Math.sin(clock.elapsedTime*25+p.id)*.22:0);rig.root.rotation.z=p.animation===11?Math.sin(clock.elapsedTime*30+p.id)*.09:p.animation===10?-.13:0;const phase=frame*.16+p.id*1.7;const swing=state.running?Math.sin(phase)*.58:Math.sin(phase*.35)*.025;rig.leftLeg.rotation.x=swing;rig.rightLeg.rotation.x=-swing;rig.leftArm.rotation.x=-swing*.6;rig.rightArm.rotation.x=swing*.6;rig.root.position.y=state.running?Math.abs(Math.sin(phase*2))*.035:0;}
    ballMesh.position.set((state.ball.x-50)*.22,.24+(state.ball.height??0),(state.ball.y-50)*.34);controls.update();renderer.render(scene,camera);};animate();
   runtime.current={rigs,animated,ball:ballMesh,controls,renderer};
   return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();controls.dispose();for(const character of animated.values())character.mixer.stopAllAction();renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];for(const material of materials){for(const value of Object.values(material)){if(value instanceof THREE.Texture)value.dispose();}material.dispose();}}});if(root.contains(renderer.domElement))root.removeChild(renderer.domElement);runtime.current=null;};
