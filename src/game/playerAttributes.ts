@@ -78,6 +78,7 @@ export function installPlayerAttributeEffects(match: Match): Map<number, PlayerA
     player.move = (command: PlayerCommand, dt: number, hasBall: boolean) => {
       const originalX = command.move.x;
       const originalZ = command.move.z;
+      const staminaBefore = player.stamina;
       const paceFactor = 0.94 + stats.pace * 0.0012;
       const controlFactor = hasBall ? 0.92 + stats.ballControl * 0.0008 : 1;
       const scale = paceFactor * controlFactor;
@@ -89,6 +90,11 @@ export function installPlayerAttributeEffects(match: Match): Map<number, PlayerA
         command.move.x = originalX;
         command.move.z = originalZ;
       }
+      const staminaDelta = player.stamina - staminaBefore;
+      const staminaFactor = staminaDelta < 0
+        ? clamp(1.3 - stats.stamina * 0.006, 0.7, 1.2)
+        : clamp(0.75 + stats.stamina * 0.005, 0.8, 1.25);
+      player.stamina = clamp(staminaBefore + staminaDelta * staminaFactor, 0, 1);
     };
   }
 
@@ -107,9 +113,11 @@ export function installPlayerAttributeEffects(match: Match): Map<number, PlayerA
     if (stats) {
       const relevant = request.kind === 'pass' || request.kind === 'through' || request.kind === 'lob'
         ? stats.passing
-        : request.kind === 'shot' || request.kind === 'header' || request.kind === 'chip'
-          ? stats.shooting
-          : null;
+        : request.kind === 'header'
+          ? stats.aerial
+          : request.kind === 'shot' || request.kind === 'chip'
+            ? stats.shooting
+            : null;
       if (relevant !== null) request.error = (request.error ?? 0.02) * clamp(1.3 - relevant * 0.006, 0.7, 1.15);
     }
     baseApplyKick(player, request, throwRoll);
