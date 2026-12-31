@@ -23,3 +23,11 @@
 .touch-controls.left-handed .handedness-toggle{left:auto;right:14px}
 @media(max-width:850px){.touch-controls{display:flex}.field-actions{display:none}}
 @media(max-width:560px){.touch-controls{min-height:150px;padding:9px 8px;gap:4px}.joystick-zone{width:116px;height:128px;flex-basis:116px}.joystick-ring{width:100px;height:100px}.joystick-knob{width:43px;height:43px}.touch-actions{gap:7px}.touch-actions button{min-height:40px;font-size:9px}.touch-actions .touch-switch{min-height:27px}.handedness-toggle{top:5px}}
+
+/* Contextual skills and aerial gesture controls */
+.touch-actions .touch-through,.touch-actions .touch-lob{background:#253b4b;border-color:#7895a833;color:#e7f2fa}
+.touch-actions .touch-slide{background:#623b32;color:#fff0e9}
+.touch-actions .touch-skill{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:48px;background:linear-gradient(100deg,#315b36,#213e2a);border:1px solid #a7e36d66;color:#dff6d0;touch-action:none}
+.touch-skill small{font-size:7px;letter-spacing:.5px;color:#b6d3aa;font-weight:700}
+.touch-controls .touch-actions{max-width:310px}
+@media(max-width:560px){.touch-controls{min-height:218px}.touch-actions{max-width:none}.touch-actions button{min-height:34px}.touch-actions .touch-switch{min-height:25px}.touch-actions .touch-skill{min-height:42px}.touch-skill small{font-size:6px}}
