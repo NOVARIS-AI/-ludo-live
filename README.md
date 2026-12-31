@@ -85,3 +85,13 @@ A match-local opponent model observes kick types and pitch channels, waits for s
 ## Stage 8 — Advanced Team Coordination
 
 AURORA FC now coordinates support lanes, overlapping wide runs, compact pressing traps and defensive recovery through bounded team-shape and TeamBrain profile adaptation. The upstream simulation remains authoritative; one-two combinations are encouraged through support positioning rather than forced scripted sequences. See [Advanced Team Coordination](docs/ADVANCED_TEAM_COORDINATION.md).
+
+
+## Stage 9 — Advanced Match Intelligence
+
+A match-state intelligence layer reads ball danger, pitch channel, aerial height and observed opponent tendencies. It tunes goalkeeper reaction/positioning and defensive compactness through existing TeamBrain profile parameters. It does not directly animate or control goalkeeper saves. See [Advanced Match Intelligence](docs/ADVANCED_MATCH_INTELLIGENCE.md).
+
+
+## Stage 10 — Adaptive Game Management
+
+The match manager selects bounded plans for protecting a lead, chasing a goal, conserving energy, sustaining pressure or returning to balance. Decisions use score, match time, possession, field progress and average squad stamina; all plans derive from the original team profile and formation. See [Adaptive Game Management](docs/ADAPTIVE_GAME_MANAGEMENT.md).
