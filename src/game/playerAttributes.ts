@@ -1,7 +1,6 @@
 import type { Match } from '../../vendor/open-clutch-xi/src/sim/match';
 import { Anim } from '../../vendor/open-clutch-xi/src/sim/player';
 import type { Player, PlayerCommand, KickRequest } from '../../vendor/open-clutch-xi/src/sim/player';
-import type { World } from '../../vendor/open-clutch-xi/src/sim/world';
 
 export type AuroraSkillMove = 'doubleTouch' | 'roulette' | 'marseille' | 'elastico' | 'rainbow';
 
