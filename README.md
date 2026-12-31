@@ -100,3 +100,8 @@ The match manager selects bounded plans for protecting a lead, chasing a goal, c
 ## Stage 11 — Contextual Player Animation Intelligence
 
 The renderer now consumes simulation-derived facing, acceleration lean, intent, stamina, gait phase, emotional mood and goalkeeper role. Skinned locomotion blends across movement speeds with stamina-aware playback, action clips cross-fade, and existing CC0 clips are mapped to tackle/slide, stumble, dive/roll, throw, celebration, header/jump and recovery states. Mood can trigger celebration or dejection reactions. The simulation remains authoritative; this stage improves presentation and does not invent new match outcomes. See [Contextual Player Animation Intelligence](docs/CONTEXTUAL_PLAYER_ANIMATION.md).
+
+
+## Stage 12 — Simulation-Driven Ball Telemetry and Presentation
+
+The AURORA adapter now carries the upstream ball's 3D velocity, angular spin, grounded state and integrated orientation quaternion in each match snapshot. The Three.js match world applies the simulation quaternion to the rendered ball and adds a height-responsive ground shadow, so curl, topspin, bounce and rolling are represented by the same physics state that determines gameplay. This is a presentation/telemetry integration: gravity, drag, Magnus force, bounce, rolling resistance, posts, net collisions, directional first touch and pass-speed solving remain implemented by the pinned Open Clutch XI simulation. No competing physics engine or duplicate ball integrator has been added. See [Ball Telemetry and Presentation](docs/BALL_TELEMETRY_AND_PRESENTATION.md).
