@@ -98,5 +98,5 @@ export default function FootballWorld3D({players,ball,running}:Props){
   runtime.current={rigs,animated,ball:ballMesh,controls,renderer};
   return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();controls.dispose();for(const character of animated.values())character.mixer.stopAllAction();renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const m=o.material;if(Array.isArray(m))m.forEach(v=>v.dispose());else m.dispose();}});if(root.contains(renderer.domElement))root.removeChild(renderer.domElement);runtime.current=null;};
  },[]);
- return <section className="world3d"><div className="world3d-head"><span>3D MATCH WORLD</span><small>DRAG TO ORBIT · PINCH TO ZOOM</small></div><div className="world3d-canvas" ref={host}/><p>Original football simulation prototype · interactive camera · procedural stadium and player rigs.</p></section>;
+ return <section className="world3d"><div className="world3d-head"><span>3D MATCH WORLD</span><small>DRAG TO ORBIT · PINCH TO ZOOM</small></div><div className="world3d-canvas" ref={host}/><p>Original football simulation · CC0 skinned player models and locomotion clips · interactive camera.</p></section>;
 }
