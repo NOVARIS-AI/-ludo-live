@@ -24,6 +24,7 @@ The adapter in `src/game/auroraFootballEngine.ts` maps the upstream match state 
 - Multi-touch analogue movement, sprint, pass, shoot, through balls, lofted passes, standing and sliding tackles, and player switching routed through the simulation's human input interface.
 - Contextual skill gestures: tap for a step-over, directional swipe for a feint/cut, and backward swipe for a drag-back; double-tap PASS for a lofted ball and double-tap SHOOT for an aerial strike/header attempt.
 - Role-aware fictional player attributes (pace, dribbling, ball control, passing, shooting, defending, physicality, stamina, flair, aerial ability and agility) with bounded effects on movement, steering, skill windows and kick execution; ratings appear in squad and player-focus panels.
+- Advanced skill-move layer: double touch, roulette, Marseille turn, elastico and rainbow flick, with player skill-star unlocks, ball/player impulses, touch gestures and keyboard actions.
 - 3D presentation now displays simulation-driven ball height and player jumps; skill actions receive a short procedural feint lean.
 - Formation selection for 4-3-3 and 4-4-2, with Amateur, Pro and World Class difficulty mapping.
 - Three.js presentation scene with stadium stands, goals, pitch markings, floodlights, crowd placeholders and camera controls.
