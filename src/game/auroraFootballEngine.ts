@@ -8,6 +8,7 @@ import { deriveTeamCoordination, type AuroraCoordinationMode } from './auroraTea
 import { deriveMatchIntelligence, type AuroraMatchThreatLevel } from './auroraMatchIntelligence';
 import { deriveGameManagement, type AuroraGamePlan } from './auroraGameManagement';
 import { deriveGoalkeeperIntelligence, type AuroraKeeperReadiness } from './auroraGoalkeeperIntelligence';
+import { AuroraReplayBuffer, AuroraReplayDirector, type AuroraReplayView } from './auroraMatchPresentation';
 
 export type AuroraDifficulty = 'Amateur' | 'Pro' | 'World Class';
 export type AuroraFormation = '4-3-3' | '4-4-2';
@@ -60,6 +61,8 @@ export interface AuroraSnapshot {
   phase: string;
   finished: boolean;
   events: { minute: number; text: string }[];
+  lastScorer: number | null;
+  lastGoalTeam: number | null;
 }
 
 const FIXED_DT = 1 / 120;
@@ -84,6 +87,9 @@ export class AuroraFootballEngine {
   private matchThreatLevels: [AuroraMatchThreatLevel, AuroraMatchThreatLevel] = ['quiet', 'quiet'];
   private gamePlans: [AuroraGamePlan, AuroraGamePlan] = ['balanced', 'balanced'];
   private keeperReadiness: [AuroraKeeperReadiness, AuroraKeeperReadiness] = ['set', 'set'];
+  private readonly replayBuffer = new AuroraReplayBuffer(240);
+  private replayDirector: AuroraReplayDirector | null = null;
+  private replayCaptureAccumulator = 0;
 
   constructor(difficulty: AuroraDifficulty = 'Pro', formation: AuroraFormation = '4-4-2') {
     const available = FORMATIONS['11v11'];
@@ -97,7 +103,7 @@ export class AuroraFootballEngine {
         difficulty: mapDifficulty(difficulty),
         duration: 90,
         seed: 20261230,
-        replays: false,
+        replays: 'all',
         autoSwitch: true,
         aiOnly: false,
         teamNames: ['NOVARIS FC', 'RIVALS FC'],
@@ -290,8 +296,9 @@ export class AuroraFootballEngine {
 
   advance(command: AuroraCommand = {}, steps = 1): AuroraSnapshot {
     const count = clamp(Math.floor(steps), 1, 24);
-    this.updateTacticalProfiles();
+    if (this.match.phase !== 'replay') this.updateTacticalProfiles();
     for (let index = 0; index < count; index += 1) {
+      if (this.match.phase === 'replay') break;
       const input = emptyInput();
       input.move.x = clamp(index === 0 && command.skill ? command.skill.x : command.moveX ?? 0, -1, 1);
       input.move.z = clamp(index === 0 && command.skill ? command.skill.z : command.moveZ ?? 0, -1, 1);
@@ -328,10 +335,35 @@ export class AuroraFootballEngine {
         (this.match.world as typeof this.match.world & { auroraSkillMove?: AuroraSkillMove }).auroraSkillMove = command.skillMove;
       }
       this.match.step(FIXED_DT, input);
+      this.replayCaptureAccumulator += FIXED_DT;
+      while (this.replayCaptureAccumulator >= 1 / 30) {
+        this.replayCaptureAccumulator -= 1 / 30;
+        if (this.match.phase !== 'replay') this.replayBuffer.push(this.snapshot());
+      }
       if (index === 0 && command.skillMove) {
         (this.match.world as typeof this.match.world & { auroraSkillMove?: AuroraSkillMove }).auroraSkillMove = undefined;
       }
     }
+    return this.snapshot();
+  }
+
+  beginReplay(): AuroraReplayView | null {
+    if (this.match.phase !== 'replay') return null;
+    const frames = this.replayBuffer.last(Math.round(3.6 * 30));
+    if (frames.length < 10) return null;
+    this.replayDirector = new AuroraReplayDirector(frames, 30, 1.3, 7);
+    return this.replayDirector.update(0, false);
+  }
+
+  advanceReplay(deltaSeconds: number, skip = false): AuroraReplayView | null {
+    return this.replayDirector?.update(deltaSeconds, skip) ?? null;
+  }
+
+  finishReplay(): AuroraSnapshot {
+    this.replayDirector = null;
+    this.match.endReplay();
+    this.replayBuffer.clear();
+    this.replayCaptureAccumulator = 0;
     return this.snapshot();
   }
 
@@ -378,6 +410,8 @@ export class AuroraFootballEngine {
       phase: this.match.phase,
       finished: this.match.phase === 'fullTime',
       events: [...this.feed],
+      lastScorer: this.match.lastScorer,
+      lastGoalTeam: this.match.lastGoalTeam,
     };
   }
 }
