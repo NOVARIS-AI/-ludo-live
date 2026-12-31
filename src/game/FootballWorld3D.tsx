@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
-export type WorldPlayer = { id:number; side:'home'|'away'; x:number; y:number; height:number; number:number; speed:number; animation:number; skillStyle:number };
+export type WorldPlayer = { id:number; side:'home'|'away'; x:number; y:number; height:number; number:number; speed:number; animation:number; skillStyle:number; facing:number; lean:number; intent:number; stamina:number; gaitPhase:number; mood:number; gesture:number; isGoalkeeper:boolean };
 type Props = { players:WorldPlayer[]; ball:{x:number;y:number;height?:number}; running:boolean };
 type Rig = { root:THREE.Group; leftLeg:THREE.Group; rightLeg:THREE.Group; leftArm:THREE.Group; rightArm:THREE.Group };
 type AnimatedRig = { root:THREE.Group; mixer:THREE.AnimationMixer; idle:THREE.AnimationAction; walk:THREE.AnimationAction; jog:THREE.AnimationAction; sprint:THREE.AnimationAction; actions:Map<string,THREE.AnimationAction>; activeAction:string|null };
@@ -75,7 +75,7 @@ export default function FootballWorld3D({players,ball,running}:Props){
     const walk=mixer.clipAction(walkClip);
     const jog=mixer.clipAction(jogClip);
     const sprint=mixer.clipAction(sprintClip);
-    const actionNames=['Slide_Start','Slide_Loop','Slide_Exit','Roll','OverhandThrow','Yes','Dance_Loop','Crouch_Idle_Loop','Hit_Knockback','LayToIdle','Death01'];
+    const actionNames=['Slide_Start','Slide_Loop','Slide_Exit','Roll','OverhandThrow','Yes','Dance_Loop','Crouch_Idle_Loop','Hit_Knockback','LayToIdle','Death01','Jump_Start'];
     const actions=new Map<string,THREE.AnimationAction>();
     for(const name of actionNames){const clip=animationLibrary.animations.find(item=>item.name===name);if(clip){const action=mixer.clipAction(clip);action.setEffectiveWeight(0);action.play();actions.set(name,action);}}
     idle.setEffectiveWeight(1);walk.setEffectiveWeight(0);jog.setEffectiveWeight(0);sprint.setEffectiveWeight(0);
@@ -131,21 +131,21 @@ export default function FootballWorld3D({players,ball,running}:Props){
   const clock=new THREE.Clock();let raf=0;let frame=0;const animate=()=>{raf=requestAnimationFrame(animate);frame++;const dt=Math.min(clock.getDelta(),.05);const state=latest.current;for(const p of state.players){
    const skinned=animated.get(p.id);
    if(skinned){
-    skinned.root.position.set((p.x-50)*.22,p.height,(p.y-50)*.34);const skillPhase=p.animation===11?Math.sin(clock.elapsedTime*18+p.id):0;const skillTurn=p.animation===11&&p.skillStyle===2?skillPhase*.62:p.animation===11&&p.skillStyle===3?-skillPhase*.62:0;skinned.root.rotation.y=(p.side==='home'?Math.PI:0)+(p.animation===11?Math.sin(clock.elapsedTime*25+p.id)*.16:0)+skillTurn;skinned.root.rotation.z=p.animation===11?(p.skillStyle===4?skillPhase*.18:p.skillStyle===1?skillPhase*.12:skillPhase*.08):p.animation===10?-.13:0;
+    skinned.root.position.set((p.x-50)*.22,p.height,(p.y-50)*.34);const skillPhase=p.animation===11?Math.sin(clock.elapsedTime*18+p.id):0;const skillTurn=p.animation===11&&p.skillStyle===2?skillPhase*.62:p.animation===11&&p.skillStyle===3?-skillPhase*.62:0;const facing=p.facing+(p.side==='home'?Math.PI:0);const fatigueLean=(1-clamp01(p.stamina))*.055;skinned.root.rotation.y=facing+(p.animation===11?Math.sin(clock.elapsedTime*25+p.id)*.16:0)+skillTurn;skinned.root.rotation.z=THREE.MathUtils.clamp(-p.lean*.075-fatigueLean+(p.animation===11?(p.skillStyle===4?skillPhase*.18:p.skillStyle===1?skillPhase*.12:skillPhase*.08):p.animation===10?-.13:0),-.32,.32);
     const speed=Math.max(0,p.speed);
-    const actionByState:Record<number,string>={3:'Hit_Knockback',4:'Slide_Loop',5:'Hit_Knockback',6:'Roll',8:'OverhandThrow',9:'Yes',10:'Jump_Start',12:'Death01',13:'Crouch_Idle_Loop',14:'LayToIdle'};
+    const actionByState:Record<number,string>={3:'Slide_Start',4:'Slide_Loop',5:'Hit_Knockback',6:'Roll',8:'OverhandThrow',9:'Dance_Loop',10:'Jump_Start',12:'Crouch_Idle_Loop',13:'Crouch_Idle_Loop',14:'LayToIdle'};
     const wanted=actionByState[p.animation]??null;
     if(wanted!==skinned.activeAction){skinned.activeAction=wanted;const action=wanted?skinned.actions.get(wanted):undefined;if(action){action.reset();action.setEffectiveTimeScale(1);action.setEffectiveWeight(0);action.play();}}
     const active=wanted?skinned.actions.get(wanted):undefined;
     const actionWeight=active?1:0;
     const clamp01=(value:number)=>Math.max(0,Math.min(1,value));
-    let idleW=clamp01(1-speed/.45),walkW=clamp01((speed-.15)/1.35)*(1-clamp01((speed-1.5)/1.2)),jogW=clamp01((speed-1.1)/1.7)*(1-clamp01((speed-2.8)/1.2)),sprintW=clamp01((speed-2.6)/1.4);
+    const fatigue=clamp01(p.stamina);let idleW=clamp01(1-speed/.45),walkW=clamp01((speed-.15)/1.35)*(1-clamp01((speed-1.5)/1.2)),jogW=clamp01((speed-1.1)/1.7)*(1-clamp01((speed-2.8)/1.2)),sprintW=clamp01((speed-2.6)/1.4);
     const total=Math.max(.001,idleW+walkW+jogW+sprintW);idleW/=total;walkW/=total;jogW/=total;sprintW/=total;
-    skinned.idle.setEffectiveWeight(idleW*(1-actionWeight));skinned.walk.setEffectiveWeight(walkW*(1-actionWeight));skinned.jog.setEffectiveWeight(jogW*(1-actionWeight));skinned.sprint.setEffectiveWeight(sprintW*(1-actionWeight));
+    skinned.idle.setEffectiveWeight(idleW*(1-actionWeight));skinned.walk.setEffectiveWeight(walkW*(1-actionWeight));skinned.jog.setEffectiveWeight(jogW*(1-actionWeight));skinned.sprint.setEffectiveWeight(sprintW*(1-actionWeight));skinned.walk.setEffectiveTimeScale(.9+fatigue*.12);skinned.jog.setEffectiveTimeScale(.92+fatigue*.12);skinned.sprint.setEffectiveTimeScale(.9+fatigue*.14);
     for(const [name,action] of skinned.actions){action.setEffectiveWeight(name===wanted?1:0);}
     skinned.mixer.update(dt);continue;
    }
-   const rig=rigs.get(p.id);if(!rig)continue;rig.root.position.set((p.x-50)*.22,p.height,(p.y-50)*.34);const skillPhase=p.animation===11?Math.sin(clock.elapsedTime*18+p.id):0;const skillTurn=p.animation===11&&(p.skillStyle===2||p.skillStyle===3)?skillPhase*.62:0;rig.root.rotation.y=(p.side==='home'?Math.PI:0)+(p.animation===11?Math.sin(clock.elapsedTime*25+p.id)*.16:0)+skillTurn;rig.root.rotation.z=p.animation===11?(p.skillStyle===4?skillPhase*.18:p.skillStyle===1?skillPhase*.12:skillPhase*.08):p.animation===10?-.13:0;const phase=frame*.16+p.id*1.7;const swing=state.running?Math.sin(phase)*.58:Math.sin(phase*.35)*.025;rig.leftLeg.rotation.x=swing;rig.rightLeg.rotation.x=-swing;rig.leftArm.rotation.x=-swing*.6;rig.rightArm.rotation.x=swing*.6;rig.root.position.y=state.running?Math.abs(Math.sin(phase*2))*.035:0;}
+   const rig=rigs.get(p.id);if(!rig)continue;rig.root.position.set((p.x-50)*.22,p.height,(p.y-50)*.34);const skillPhase=p.animation===11?Math.sin(clock.elapsedTime*18+p.id):0;const skillTurn=p.animation===11&&(p.skillStyle===2||p.skillStyle===3)?skillPhase*.62:0;rig.root.rotation.y=p.facing+(p.side==='home'?Math.PI:0)+(p.animation===11?Math.sin(clock.elapsedTime*25+p.id)*.16:0)+skillTurn;rig.root.rotation.z=THREE.MathUtils.clamp(-p.lean*.075+(1-clamp01(p.stamina))*.055+(p.animation===11?(p.skillStyle===4?skillPhase*.18:p.skillStyle===1?skillPhase*.12:skillPhase*.08):p.animation===10?-.13:0),-.32,.32);const phase=frame*.16+p.id*1.7;const fatigue=clamp01(p.stamina);const swing=state.running?Math.sin(p.gaitPhase||phase)*(.38+fatigue*.2):Math.sin(phase*.35)*.025;rig.leftLeg.rotation.x=swing;rig.rightLeg.rotation.x=-swing;rig.leftArm.rotation.x=-swing*.6;rig.rightArm.rotation.x=swing*.6;rig.root.position.y=state.running?Math.abs(Math.sin(phase*2))*.035:0;}
    ballMesh.position.set((state.ball.x-50)*.22,.24+(state.ball.height??0),(state.ball.y-50)*.34);controls.update();renderer.render(scene,camera);};animate();
   runtime.current={rigs,animated,ball:ballMesh,controls,renderer};
   return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();controls.dispose();for(const character of animated.values())character.mixer.stopAllAction();renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];for(const material of materials){for(const value of Object.values(material)){if(value instanceof THREE.Texture)value.dispose();}material.dispose();}}});if(root.contains(renderer.domElement))root.removeChild(renderer.domElement);runtime.current=null;};
