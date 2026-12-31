@@ -12,6 +12,11 @@ export interface AuroraCommand {
   pass?: boolean;
   shoot?: boolean;
   tackle?: boolean;
+  slide?: boolean;
+  through?: boolean;
+  lob?: boolean;
+  header?: boolean;
+  skill?: { x: number; z: number };
 }
 
 export interface AuroraPlayer {
@@ -102,9 +107,9 @@ export class AuroraFootballEngine {
     const count = clamp(Math.floor(steps), 1, 24);
     for (let index = 0; index < count; index += 1) {
       const input = emptyInput();
-      input.move.x = clamp(command.moveX ?? 0, -1, 1);
-      input.move.z = clamp(command.moveZ ?? 0, -1, 1);
-      input.sprint = Boolean(command.sprint);
+      input.move.x = clamp(index === 0 && command.skill ? command.skill.x : command.moveX ?? 0, -1, 1);
+      input.move.z = clamp(index === 0 && command.skill ? command.skill.z : command.moveZ ?? 0, -1, 1);
+      input.sprint = Boolean(command.sprint || (index === 0 && command.slide));
       input.passOnPress = true;
       input.shotOnPress = true;
       input.defendScheme = 'direct';
@@ -113,11 +118,23 @@ export class AuroraFootballEngine {
         input.buttons.pass.pressed = true;
         input.buttons.pass.down = true;
       }
-      if (index === 0 && command.shoot) {
+      if (index === 0 && (command.shoot || command.header)) {
         input.buttons.shoot.pressed = true;
         input.buttons.shoot.down = true;
       }
-      if (index === 0 && command.tackle) {
+      if (index === 0 && command.through) {
+        input.buttons.through.released = true;
+        input.buttons.through.held = 0.18;
+      }
+      if (index === 0 && command.lob) {
+        input.buttons.lob.released = true;
+        input.buttons.lob.held = 0.35;
+      }
+      if (index === 0 && command.skill) {
+        input.buttons.skill.pressed = true;
+        input.buttons.skill.down = true;
+      }
+      if (index === 0 && (command.tackle || command.slide)) {
         input.buttons.tackle.pressed = true;
         input.buttons.tackle.down = true;
       }
