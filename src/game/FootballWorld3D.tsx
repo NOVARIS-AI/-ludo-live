@@ -1,11 +1,15 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
-export type WorldPlayer = { id:number; side:'home'|'away'; x:number; y:number; number:number };
+export type WorldPlayer = { id:number; side:'home'|'away'; x:number; y:number; number:number; speed:number };
 type Props = { players:WorldPlayer[]; ball:{x:number;y:number}; running:boolean };
 type Rig = { root:THREE.Group; leftLeg:THREE.Group; rightLeg:THREE.Group; leftArm:THREE.Group; rightArm:THREE.Group };
-type Runtime = { rigs:Map<number,Rig>; ball:THREE.Mesh; controls:OrbitControls; renderer:THREE.WebGLRenderer };
+type AnimatedRig = { root:THREE.Group; mixer:THREE.AnimationMixer; idle:THREE.AnimationAction; jog:THREE.AnimationAction };
+type Runtime = { rigs:Map<number,Rig>; animated:Map<number,AnimatedRig>; ball:THREE.Mesh; controls:OrbitControls; renderer:THREE.WebGLRenderer };
 
 export default function FootballWorld3D({players,ball,running}:Props){
  const host=useRef<HTMLDivElement>(null);
@@ -43,6 +47,39 @@ export default function FootballWorld3D({players,ball,running}:Props){
   for(let i=0;i<420;i++){const edge=i%4;const t=(i/4)/105;const x=edge===0?-12.8:edge===1?12.8:(t-.5)*26;const z=edge===2?-20.3:edge===3?20.3:(t-.5)*40;dummy.position.set(x,4.8+Math.sin(i*3)*.25,z);dummy.rotation.y=(i%7)*.4;dummy.updateMatrix();crowd.setMatrixAt(i,dummy.matrix);}scene.add(crowd);
   for(const x of [-13,13])for(const z of [-19,19]){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,13,8),new THREE.MeshStandardMaterial({color:'#26362c'}));pole.position.set(x,6.5,z);scene.add(pole);const lamp=new THREE.PointLight('#e7f5ff',90,28,2);lamp.position.set(x,13,z);scene.add(lamp);const panel=new THREE.Mesh(new THREE.BoxGeometry(2,.25,.8),new THREE.MeshBasicMaterial({color:'#fff7d9'}));panel.position.copy(lamp.position);scene.add(panel);}
   const rigs=new Map<number,Rig>();
+  const animated=new Map<number,AnimatedRig>();
+  let disposed=false;
+  const assetBase='../../vendor/open-clutch-xi/public/assets/';
+  const playerAsset=new URL(assetBase+'player.glb',import.meta.url).href;
+  const animationAsset=new URL(assetBase+'anims.glb',import.meta.url).href;
+  const characterLoader=new GLTFLoader();
+  characterLoader.setMeshoptDecoder(MeshoptDecoder);
+  Promise.all([characterLoader.loadAsync(playerAsset),characterLoader.loadAsync(animationAsset)]).then(([body,animationLibrary])=>{
+   if(disposed)return;
+   const idleClip=animationLibrary.animations.find(clip=>clip.name==='Idle_Loop')??animationLibrary.animations[0];
+   const jogClip=animationLibrary.animations.find(clip=>clip.name==='Jog_Fwd_Loop')??animationLibrary.animations.find(clip=>clip.name==='Walk_Loop')??idleClip;
+   if(!idleClip||!jogClip)throw new Error('The CC0 character animation library contains no usable locomotion clips.');
+   for(const player of latest.current.players){
+    const model=SkeletonUtils.clone(body.scene);
+    model.traverse(object=>{if(object instanceof THREE.Mesh){object.castShadow=true;object.receiveShadow=true;object.frustumCulled=false;}});
+    const bounds=new THREE.Box3().setFromObject(model);
+    const height=Math.max(.01,bounds.max.y-bounds.min.y);
+    const scale=1.82/height;
+    model.scale.setScalar(scale);
+    model.position.y=-bounds.min.y*scale;
+    const characterRoot=new THREE.Group();
+    characterRoot.add(model);
+    const mixer=new THREE.AnimationMixer(model);
+    const idle=mixer.clipAction(idleClip);
+    const jog=mixer.clipAction(jogClip);
+    idle.setEffectiveWeight(1);jog.setEffectiveWeight(0);
+    idle.play();if(jog!==idle)jog.play();
+    const previous=rigs.get(player.id);
+    if(previous){scene.remove(previous.root);rigs.delete(player.id);}
+    scene.add(characterRoot);
+    animated.set(player.id,{root:characterRoot,mixer,idle,jog});
+   }
+  }).catch(error=>console.warn('CC0 skinned player assets could not be loaded; procedural player rigs remain active.',error));
   const createRig=(id:number)=>{const home=id<11;const rootRig=new THREE.Group();const shirtMat=new THREE.MeshStandardMaterial({color:home?'#a7e36d':'#e17d6d',roughness:.65});const shortsMat=new THREE.MeshStandardMaterial({color:home?'#18321e':'#202d48'});const skin=new THREE.MeshStandardMaterial({color:'#ad8062'});const socks=new THREE.MeshStandardMaterial({color:home?'#e9eee4':'#f4e8e4'});
    const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.32,.55,4,9),shirtMat);torso.position.y=1.12;torso.castShadow=true;rootRig.add(torso);
    const head=new THREE.Mesh(new THREE.SphereGeometry(.205,14,12),skin);head.position.y=1.78;head.castShadow=true;rootRig.add(head);
@@ -54,10 +91,13 @@ export default function FootballWorld3D({players,ball,running}:Props){
   for(let i=0;i<22;i++)createRig(i);
   const ballMesh=new THREE.Mesh(new THREE.SphereGeometry(.23,20,16),new THREE.MeshStandardMaterial({color:'#f8f8ed',roughness:.38}));ballMesh.position.y=.24;ballMesh.castShadow=true;scene.add(ballMesh);
   const resize=()=>{const w=root.clientWidth||640,h=root.clientHeight||360;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};const observer=new ResizeObserver(resize);observer.observe(root);resize();
-  let raf=0;let frame=0;const animate=()=>{raf=requestAnimationFrame(animate);frame++;const state=latest.current;for(const p of state.players){const rig=rigs.get(p.id);if(!rig)continue;rig.root.position.set((p.x-50)*.22,0,(p.y-50)*.34);rig.root.rotation.y=p.side==='home'?Math.PI:0;const phase=frame*.16+p.id*1.7;const swing=state.running?Math.sin(phase)*.58:Math.sin(phase*.35)*.025;rig.leftLeg.rotation.x=swing;rig.rightLeg.rotation.x=-swing;rig.leftArm.rotation.x=-swing*.6;rig.rightArm.rotation.x=swing*.6;rig.root.position.y=state.running?Math.abs(Math.sin(phase*2))*.035:0;}
+  const clock=new THREE.Clock();let raf=0;let frame=0;const animate=()=>{raf=requestAnimationFrame(animate);frame++;const dt=Math.min(clock.getDelta(),.05);const state=latest.current;for(const p of state.players){
+   const skinned=animated.get(p.id);
+   if(skinned){skinned.root.position.set((p.x-50)*.22,0,(p.y-50)*.34);skinned.root.rotation.y=p.side==='home'?Math.PI:0;const movement=Math.max(0,Math.min(1,p.speed/3.2));skinned.idle.setEffectiveWeight(1-movement);skinned.jog.setEffectiveWeight(movement);skinned.mixer.update(dt);continue;}
+   const rig=rigs.get(p.id);if(!rig)continue;rig.root.position.set((p.x-50)*.22,0,(p.y-50)*.34);rig.root.rotation.y=p.side==='home'?Math.PI:0;const phase=frame*.16+p.id*1.7;const swing=state.running?Math.sin(phase)*.58:Math.sin(phase*.35)*.025;rig.leftLeg.rotation.x=swing;rig.rightLeg.rotation.x=-swing;rig.leftArm.rotation.x=-swing*.6;rig.rightArm.rotation.x=swing*.6;rig.root.position.y=state.running?Math.abs(Math.sin(phase*2))*.035:0;}
    ballMesh.position.set((state.ball.x-50)*.22,.24+ (state.running?Math.abs(Math.sin(frame*.18))*.1:0),(state.ball.y-50)*.34);controls.update();renderer.render(scene,camera);};animate();
-  runtime.current={rigs,ball:ballMesh,controls,renderer};
-  return()=>{cancelAnimationFrame(raf);observer.disconnect();controls.dispose();renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const m=o.material;if(Array.isArray(m))m.forEach(v=>v.dispose());else m.dispose();}});if(root.contains(renderer.domElement))root.removeChild(renderer.domElement);runtime.current=null;};
+  runtime.current={rigs,animated,ball:ballMesh,controls,renderer};
+  return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();controls.dispose();for(const character of animated.values())character.mixer.stopAllAction();renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const m=o.material;if(Array.isArray(m))m.forEach(v=>v.dispose());else m.dispose();}});if(root.contains(renderer.domElement))root.removeChild(renderer.domElement);runtime.current=null;};
  },[]);
  return <section className="world3d"><div className="world3d-head"><span>3D MATCH WORLD</span><small>DRAG TO ORBIT · PINCH TO ZOOM</small></div><div className="world3d-canvas" ref={host}/><p>Original football simulation prototype · interactive camera · procedural stadium and player rigs.</p></section>;
 }
