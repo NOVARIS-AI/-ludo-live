@@ -105,3 +105,8 @@ The renderer now consumes simulation-derived facing, acceleration lean, intent, 
 ## Stage 12 — Simulation-Driven Ball Telemetry and Presentation
 
 The AURORA adapter now carries the upstream ball's 3D velocity, angular spin, grounded state and integrated orientation quaternion in each match snapshot. The Three.js match world applies the simulation quaternion to the rendered ball and adds a height-responsive ground shadow, so curl, topspin, bounce and rolling are represented by the same physics state that determines gameplay. This is a presentation/telemetry integration: gravity, drag, Magnus force, bounce, rolling resistance, posts, net collisions, directional first touch and pass-speed solving remain implemented by the pinned Open Clutch XI simulation. No competing physics engine or duplicate ball integrator has been added. See [Ball Telemetry and Presentation](docs/BALL_TELEMETRY_AND_PRESENTATION.md).
+
+
+## Stage 13 — Adaptive Goalkeeper Intelligence
+
+A goalkeeper-specific readiness layer now combines the keeper's agility, defending, aerial ability, physicality and live stamina with match danger, ball height and observed opponent shot/through/direct tendencies. It makes small bounded adjustments to the existing upstream goalkeeper reaction interval and positioning quality, and reports set/alert/emergency readiness changes in the match feed. Open Clutch XI's `thinkKeeper` remains authoritative for angle narrowing, predicted shot interception, dives, loose-ball sweeps, one-v-ones, catches and distribution; AURORA does not force saves or teleport keepers. See [Adaptive Goalkeeper Intelligence](docs/ADAPTIVE_GOALKEEPER_INTELLIGENCE.md).
