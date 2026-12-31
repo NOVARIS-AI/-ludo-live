@@ -8,7 +8,8 @@
 - **Location:** `vendor/open-clutch-xi` (Git submodule)
 - **Copyright:** Copyright (c) 2026 Christopher Guindon
 - **Licence:** Eclipse Public License 2.0 (EPL-2.0)
-- **Use in AURORA FC:** the upstream TypeScript simulation is imported by `src/game/auroraFootballEngine.ts` and adapted through a narrow game-state/input boundary.
+- **Use in AURORA FC:** the upstream TypeScript simulation is imported by `src/game/auroraFootballEngine.ts`; `public/assets/player.glb` and `public/assets/anims.glb` are loaded by the Three.js presentation for skinned player bodies and locomotion clips.
+- **Asset credits:** the upstream asset inventory identifies the Quaternius player bodies and Universal Animation Library clips as CC0. The source files remain in the pinned submodule; AURORA FC does not repackage them as newly authored assets.
 
 The submodule retains the upstream source tree, file headers, `LICENSE`, `NOTICE.md` and other attribution files at the pinned commit. Do not remove or rewrite those files. Before distributing a modified copy of EPL-2.0-covered source, review the licence's source-code availability, notice and distribution requirements. This notice does not replace the upstream licence.
 
