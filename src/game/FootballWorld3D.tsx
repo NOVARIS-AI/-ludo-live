@@ -131,7 +131,7 @@ export default function FootballWorld3D({players,ball,running}:Props){
   const clock=new THREE.Clock();let raf=0;let frame=0;const animate=()=>{raf=requestAnimationFrame(animate);frame++;const dt=Math.min(clock.getDelta(),.05);const state=latest.current;for(const p of state.players){
    const skinned=animated.get(p.id);
    if(skinned){
-    skinned.root.position.set((p.x-50)*.22,p.height,(p.y-50)*.34);const skillPhase=p.animation===11?Math.sin(clock.elapsedTime*18+p.id):0;const skillTurn=p.animation===11&&(p.skillStyle===2||p.skillStyle===3)?skillPhase*.62:0;skinned.root.rotation.y=(p.side==='home'?Math.PI:0)+(p.animation===11?Math.sin(clock.elapsedTime*25+p.id)*.16:0)+skillTurn;skinned.root.rotation.z=p.animation===11?(p.skillStyle===4?skillPhase*.18:p.skillStyle===1?skillPhase*.12:skillPhase*.08):p.animation===10?-.13:0;
+    skinned.root.position.set((p.x-50)*.22,p.height,(p.y-50)*.34);const skillPhase=p.animation===11?Math.sin(clock.elapsedTime*18+p.id):0;const skillTurn=p.animation===11&&p.skillStyle===2?skillPhase*.62:p.animation===11&&p.skillStyle===3?-skillPhase*.62:0;skinned.root.rotation.y=(p.side==='home'?Math.PI:0)+(p.animation===11?Math.sin(clock.elapsedTime*25+p.id)*.16:0)+skillTurn;skinned.root.rotation.z=p.animation===11?(p.skillStyle===4?skillPhase*.18:p.skillStyle===1?skillPhase*.12:skillPhase*.08):p.animation===10?-.13:0;
     const speed=Math.max(0,p.speed);
     const actionByState:Record<number,string>={3:'Hit_Knockback',4:'Slide_Loop',5:'Hit_Knockback',6:'Roll',8:'OverhandThrow',9:'Yes',10:'Jump_Start',12:'Death01',13:'Crouch_Idle_Loop',14:'LayToIdle'};
     const wanted=actionByState[p.animation]??null;
