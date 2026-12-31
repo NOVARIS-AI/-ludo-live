@@ -80,7 +80,12 @@ export default function FootballWorld3D({players,ball,running}:Props){
     for(const name of actionNames){const clip=animationLibrary.animations.find(item=>item.name===name);if(clip){const action=mixer.clipAction(clip);action.setEffectiveWeight(0);action.play();actions.set(name,action);}}
     idle.setEffectiveWeight(1);walk.setEffectiveWeight(0);jog.setEffectiveWeight(0);sprint.setEffectiveWeight(0);
     idle.play();if(walk!==idle)walk.play();if(jog!==walk)jog.play();if(sprint!==jog)sprint.play();
-    const kit=new THREE.Group();
+    model.updateMatrixWorld(true);
+    const attachToBone=(mesh:THREE.Mesh,boneName:string)=>{
+      characterRoot.add(mesh);
+      const bone=model.getObjectByName(boneName);
+      if(bone)bone.attach(mesh);
+    };
     const home=player.side==='home';
     const shirt=document.createElement('canvas');shirt.width=512;shirt.height=512;
     const ctx=shirt.getContext('2d');
@@ -97,15 +102,15 @@ export default function FootballWorld3D({players,ball,running}:Props){
     const shortsMat=new THREE.MeshStandardMaterial({color:home?'#183b2a':'#1c2945',roughness:.8});
     const sockMat=new THREE.MeshStandardMaterial({color:home?'#e8eee2':'#f0e7dc',roughness:.8});
     const bootMat=new THREE.MeshStandardMaterial({color:'#171b20',roughness:.55});
-    const jersey=new THREE.Mesh(new THREE.CapsuleGeometry(.355,.52,5,12),jerseyMat);jersey.position.y=1.16;jersey.scale.set(1,.94,.78);kit.add(jersey);
-    const shorts=new THREE.Mesh(new THREE.BoxGeometry(.54,.27,.39),shortsMat);shorts.position.y=.73;kit.add(shorts);
+    const jersey=new THREE.Mesh(new THREE.CapsuleGeometry(.355,.52,5,12),jerseyMat);jersey.position.set(0,1.16,0);jersey.scale.set(1,.94,.78);attachToBone(jersey,'spine_02');
+    const shorts=new THREE.Mesh(new THREE.BoxGeometry(.54,.27,.39),shortsMat);shorts.position.set(0,.73,0);attachToBone(shorts,'pelvis');
     for(const x of [-.19,.19]){
-      const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.135,.15,.34,12),jerseyMat);sleeve.position.set(x*1.7,1.35,0);sleeve.rotation.z=x<0?-.22:.22;kit.add(sleeve);
-      const sock=new THREE.Mesh(new THREE.CylinderGeometry(.09,.105,.42,10),sockMat);sock.position.set(x,.32,0);kit.add(sock);
-      const boot=new THREE.Mesh(new THREE.BoxGeometry(.18,.105,.34),bootMat);boot.position.set(x,.085,.075);kit.add(boot);
+      const left=x<0;
+      const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.135,.15,.34,12),jerseyMat);sleeve.position.set(x*1.7,1.35,0);sleeve.rotation.z=left?-.22:.22;attachToBone(sleeve,left?'upperarm_l':'upperarm_r');
+      const sock=new THREE.Mesh(new THREE.CylinderGeometry(.09,.105,.42,10),sockMat);sock.position.set(x,.32,0);attachToBone(sock,left?'calf_l':'calf_r');
+      const boot=new THREE.Mesh(new THREE.BoxGeometry(.18,.105,.34),bootMat);boot.position.set(x,.085,.075);attachToBone(boot,left?'foot_l':'foot_r');
     }
-    kit.traverse(object=>{if(object instanceof THREE.Mesh){object.castShadow=true;object.receiveShadow=true;}});
-    characterRoot.add(kit);
+    characterRoot.traverse(object=>{if(object instanceof THREE.Mesh){object.castShadow=true;object.receiveShadow=true;}});
     const previous=rigs.get(player.id);
     if(previous){scene.remove(previous.root);rigs.delete(player.id);}
     scene.add(characterRoot);
