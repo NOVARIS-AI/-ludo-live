@@ -1,3 +1,5 @@
+import type { AIProfile, Formation } from '../../vendor/open-clutch-xi/src/sim/config';
+
 export type AuroraOpponentThreat = 'balanced' | 'wide' | 'central' | 'direct' | 'through' | 'shooting';
 
 export interface AuroraOpponentRead {
@@ -23,20 +25,11 @@ export class AuroraOpponentModel {
   private through = 0;
   private shooting = 0;
 
-  observe(
-    kind: string,
-    fromX: number,
-    fromZ: number,
-    attackDirection: 1 | -1,
-    pitchLength: number,
-    pitchWidth: number,
-  ): void {
+  observe(kind: string, fromX: number, fromZ: number, attackDirection: 1 | -1, pitchLength: number, pitchWidth: number): void {
     const channel = Math.abs(fromZ) / Math.max(1, pitchWidth / 2);
     const progress = (fromX * attackDirection) / Math.max(1, pitchLength / 2);
     this.samples += 1;
-    // Running averages make the memory bounded regardless of match length.
-    const n = Math.min(this.samples, 40);
-    const blend = 1 / n;
+    const blend = 1 / Math.min(this.samples, 40);
     const isWide = channel >= 0.58;
     const isCentral = channel <= 0.28;
     const isDirect = kind === 'lob' || kind === 'clear' || (kind === 'chip' && progress < 0.45);
@@ -52,48 +45,32 @@ export class AuroraOpponentModel {
   read(): AuroraOpponentRead {
     const confidence = Math.min(1, this.samples / 8);
     const scores: Array<[AuroraOpponentThreat, number]> = [
-      ['wide', this.wide],
-      ['central', this.central],
-      ['direct', this.direct],
-      ['through', this.through],
-      ['shooting', this.shooting],
+      ['wide', this.wide], ['central', this.central], ['direct', this.direct],
+      ['through', this.through], ['shooting', this.shooting],
     ];
-    const [threat, strength] = scores.reduce((best, item) => item[1] > best[1] ? item : best, ['balanced', 0] as [AuroraOpponentThreat, number]);
+    const [threat, strength] = scores.reduce(
+      (best, item) => item[1] > best[1] ? item : best,
+      ['balanced', 0] as [AuroraOpponentThreat, number],
+    );
     return {
-      samples: this.samples,
-      confidence,
-      wide: this.wide,
-      central: this.central,
-      direct: this.direct,
-      through: this.through,
-      shooting: this.shooting,
+      samples: this.samples, confidence, wide: this.wide, central: this.central,
+      direct: this.direct, through: this.through, shooting: this.shooting,
       threat: confidence >= 0.5 && strength >= 0.34 ? threat : 'balanced',
     };
   }
 
   reset(): void {
-    this.samples = 0;
-    this.wide = 0;
-    this.central = 0;
-    this.direct = 0;
-    this.through = 0;
-    this.shooting = 0;
+    this.samples = 0; this.wide = 0; this.central = 0; this.direct = 0; this.through = 0; this.shooting = 0;
   }
 }
 
-export function applyOpponentResponse<T extends { slots: Array<{ role: string; fx: number; fz: number }>; name: string }>(
-  profile: {
-    press: number;
-    intercept: number;
-    markDistance: number;
-    runs: number;
-  },
-  formation: T,
+export function applyOpponentResponse(
+  profile: AIProfile,
+  formation: Formation,
   read: AuroraOpponentRead,
-): { profile: typeof profile; formation: T; threat: AuroraOpponentThreat } {
-  const confidence = read.confidence;
-  const strength = confidence * 0.22;
-  const nextProfile = { ...profile };
+): { profile: AIProfile; formation: Formation; threat: AuroraOpponentThreat } {
+  const strength = read.confidence * 0.22;
+  const nextProfile: AIProfile = { ...profile };
   let widthFactor = 1;
   let depthShift = 0;
 
@@ -123,7 +100,7 @@ export function applyOpponentResponse<T extends { slots: Array<{ role: string; f
       break;
   }
 
-  const nextFormation = {
+  const nextFormation: Formation = {
     ...formation,
     name: formation.name + '-read-' + read.threat,
     slots: formation.slots.map((slot) => ({
@@ -131,7 +108,6 @@ export function applyOpponentResponse<T extends { slots: Array<{ role: string; f
       fx: Math.max(-0.95, Math.min(0.82, slot.fx + (slot.role === 'DEF' ? depthShift : depthShift * 0.35))),
       fz: Math.max(-0.94, Math.min(0.94, slot.fz * widthFactor)),
     })),
-  } as T;
-
+  };
   return { profile: nextProfile, formation: nextFormation, threat: read.threat };
 }
