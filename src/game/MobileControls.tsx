@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 
 export type TouchInput = { moveX: number; moveZ: number; sprint: boolean };
 export type SkillDirection = { x: number; y: number };
@@ -72,7 +72,7 @@ export default function MobileControls({ onInputChange, onAction, leftHanded, on
     }, 230);
   };
 
-  const finishSkillGesture = (event: React.PointerEvent<HTMLButtonElement>) => {
+  const finishSkillGesture = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const start = skillPointer.current;
     if (!start || start.id !== event.pointerId) return;
     skillPointer.current = null;
