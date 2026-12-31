@@ -1,6 +1,7 @@
 import type { Match } from '../../vendor/open-clutch-xi/src/sim/match';
 import { Anim } from '../../vendor/open-clutch-xi/src/sim/player';
 import type { Player, PlayerCommand, KickRequest } from '../../vendor/open-clutch-xi/src/sim/player';
+import { deriveAuroraPlayerIntelligence, playerMovementIntentFactor } from './auroraPlayerIntelligence';
 
 export type AuroraSkillMove = 'doubleTouch' | 'roulette' | 'marseille' | 'elastico' | 'rainbow';
 
@@ -69,12 +70,15 @@ type SkillPlayerState = Player & { auroraSkillStyle?: number };
  */
 export function installPlayerAttributeEffects(match: Match): Map<number, PlayerAttributes> {
   const ratings = new Map<number, PlayerAttributes>();
+  const intelligenceByPlayer = new Map<number, ReturnType<typeof deriveAuroraPlayerIntelligence>>();
   const world = match.world;
   const skillWorld = world as unknown as SkillWorldMethods;
 
   for (const player of world.players) {
     const stats = createPlayerAttributes(player);
     ratings.set(player.id, stats);
+    const intelligence = deriveAuroraPlayerIntelligence(player.role, stats);
+    intelligenceByPlayer.set(player.id, intelligence);
 
     const steering = player as unknown as MutableSteering;
     const baseSteer = steering.steer.bind(player);
@@ -88,7 +92,8 @@ export function installPlayerAttributeEffects(match: Match): Map<number, PlayerA
       const staminaBefore = player.stamina;
       const paceFactor = 0.94 + stats.pace * 0.0012;
       const controlFactor = hasBall ? 0.92 + stats.ballControl * 0.0008 : 1;
-      const scale = paceFactor * controlFactor;
+      const intentFactor = playerMovementIntentFactor(intelligence, hasBall);
+      const scale = paceFactor * controlFactor * intentFactor;
       command.move.x = clamp(originalX * scale, -1, 1);
       command.move.z = clamp(originalZ * scale, -1, 1);
       try {
@@ -170,6 +175,7 @@ export function installPlayerAttributeEffects(match: Match): Map<number, PlayerA
   const baseApplyKick = world.applyKick.bind(world);
   world.applyKick = (player, request: KickRequest, throwRoll: boolean) => {
     const stats = ratings.get(player.id);
+    const intelligence = intelligenceByPlayer.get(player.id);
     if (stats) {
       const relevant = request.kind === 'pass' || request.kind === 'through' || request.kind === 'lob'
         ? stats.passing
@@ -179,6 +185,7 @@ export function installPlayerAttributeEffects(match: Match): Map<number, PlayerA
             ? stats.shooting
             : null;
       if (relevant !== null) request.error = (request.error ?? 0.02) * clamp(1.3 - relevant * 0.006, 0.7, 1.15);
+      if (intelligence) request.error = (request.error ?? 0.02) * clamp(1.08 - intelligence.execution * 0.08, 0.96, 1.04);
     }
     baseApplyKick(player, request, throwRoll);
   };
