@@ -1,6 +1,9 @@
 import type { Match } from '../../vendor/open-clutch-xi/src/sim/match';
+import { Anim } from '../../vendor/open-clutch-xi/src/sim/player';
 import type { Player, PlayerCommand, KickRequest } from '../../vendor/open-clutch-xi/src/sim/player';
 import type { World } from '../../vendor/open-clutch-xi/src/sim/world';
+
+export type AuroraSkillMove = 'doubleTouch' | 'roulette' | 'marseille' | 'elastico' | 'rainbow';
 
 export type PlayerAttributes = {
   pace: number;
@@ -15,6 +18,7 @@ export type PlayerAttributes = {
   aerial: number;
   agility: number;
   overall: number;
+  skillStars: number;
 };
 
 const roleBases = {
@@ -46,7 +50,8 @@ export function createPlayerAttributes(player: Pick<Player, 'id' | 'role'>): Pla
         ? { passing: 0.2, ballControl: 0.16, dribbling: 0.14, stamina: 0.12, agility: 0.1, defending: 0.1, pace: 0.08, shooting: 0.1 }
         : { shooting: 0.22, pace: 0.17, dribbling: 0.17, ballControl: 0.14, agility: 0.1, physical: 0.08, aerial: 0.07, passing: 0.05 };
   const overall = Math.round(Object.entries(weights).reduce((sum, [key, weight]) => sum + values[key as keyof typeof values] * weight, 0) / Object.values(weights).reduce((a, b) => a + b, 0));
-  return { ...values, overall };
+  const skillStars = clamp(Math.round((values.dribbling * 0.65 + values.flair * 0.35) / 20), 1, 5);
+  return { ...values, overall, skillStars };
 }
 
 type MutableSteering = {
@@ -55,7 +60,9 @@ type MutableSteering = {
 
 type SkillWorldMethods = {
   performSkill: (player: Player, direction: { x: number; z: number }) => void;
+  auroraSkillMove?: AuroraSkillMove;
 };
+type SkillPlayerState = Player & { auroraSkillStyle?: number };
 
 /**
  * Apply player personality at the simulation boundary. The upstream match remains authoritative;
@@ -101,11 +108,64 @@ export function installPlayerAttributeEffects(match: Match): Map<number, PlayerA
 
   const baseSkill = skillWorld.performSkill.bind(world);
   skillWorld.performSkill = (player, direction) => {
-    baseSkill(player, direction);
+    const ball = world.ball;
     const stats = ratings.get(player.id);
-    if (!stats) return;
+    const requested = skillWorld.auroraSkillMove;
+    skillWorld.auroraSkillMove = undefined;
+    if (!stats || ball.heldBy !== null || Math.hypot(ball.pos.x - player.pos.x, ball.pos.z - player.pos.z) > 1.9) return;
+
+    const minimumStars: Record<AuroraSkillMove, number> = {
+      doubleTouch: 3, roulette: 3, marseille: 4, elastico: 4, rainbow: 5,
+    };
+    const move = requested && stats.skillStars >= minimumStars[requested] ? requested : undefined;
+    baseSkill(player, direction);
     player.burst *= 0.78 + stats.dribbling * 0.004;
     player.evade *= 0.76 + stats.flair * 0.0042;
+
+    const facingX = Math.cos(player.facing);
+    const facingZ = Math.sin(player.facing);
+    const side = direction.x * -facingZ + direction.z * facingX;
+    const sideSign = side < 0 ? -1 : 1;
+    const directionLength = Math.hypot(direction.x, direction.z);
+    const exitX = directionLength > 0.2 ? direction.x / directionLength : facingX;
+    const exitZ = directionLength > 0.2 ? direction.z / directionLength : facingZ;
+    const playerState = player as SkillPlayerState;
+
+    if (move === 'doubleTouch') {
+      const lateralX = -facingZ * sideSign;
+      const lateralZ = facingX * sideSign;
+      ball.vel.set(lateralX * 3.5 + facingX * 1.8, 0, lateralZ * 3.5 + facingZ * 1.8);
+      player.vel.set(lateralX * 2.4 + facingX * 2.1, lateralZ * 2.4 + facingZ * 2.1);
+      player.facing = Math.atan2(lateralZ + facingZ * 0.35, lateralX + facingX * 0.35);
+      player.setAnim(Anim.Skill, 0.38);
+      playerState.auroraSkillStyle = 1;
+    } else if (move === 'roulette' || move === 'marseille') {
+      const turn = sideSign * (move === 'roulette' ? Math.PI * 1.55 : Math.PI * 1.15);
+      player.facing += turn;
+      const outX = Math.cos(player.facing);
+      const outZ = Math.sin(player.facing);
+      ball.vel.set(outX * 3.9, 0, outZ * 3.9);
+      player.vel.set(outX * 2.9, outZ * 2.9);
+      player.burst = Math.max(player.burst, 0.48 + stats.dribbling * 0.003);
+      player.setAnim(Anim.Skill, 0.46);
+      playerState.auroraSkillStyle = move === 'roulette' ? 2 : 3;
+    } else if (move === 'elastico') {
+      const lateralX = -facingZ * sideSign;
+      const lateralZ = facingX * sideSign;
+      ball.vel.set(facingX * 3.4 + lateralX * 2.2, 0, facingZ * 3.4 + lateralZ * 2.2);
+      ball.spin.y = -sideSign * (3.2 + stats.flair * 0.035);
+      player.vel.set(exitX * 3.7, exitZ * 3.7);
+      player.setAnim(Anim.Skill, 0.4);
+      playerState.auroraSkillStyle = 4;
+    } else if (move === 'rainbow') {
+      ball.pos.y = Math.max(ball.pos.y, 0.22);
+      ball.vel.set(facingX * 2.8, 4.4, facingZ * 2.8);
+      ball.spin.y = sideSign * 2.1;
+      player.vy = Math.max(player.vy, 1.9);
+      player.noControl = Math.max(player.noControl, 0.16);
+      player.setAnim(Anim.Skill, 0.48);
+      playerState.auroraSkillStyle = 5;
+    }
   };
 
   const baseApplyKick = world.applyKick.bind(world);
