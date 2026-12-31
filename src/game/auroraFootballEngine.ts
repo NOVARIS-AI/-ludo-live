@@ -7,6 +7,7 @@ import { applyOpponentResponse, AuroraOpponentModel, type AuroraOpponentThreat }
 import { deriveTeamCoordination, type AuroraCoordinationMode } from './auroraTeamCoordination';
 import { deriveMatchIntelligence, type AuroraMatchThreatLevel } from './auroraMatchIntelligence';
 import { deriveGameManagement, type AuroraGamePlan } from './auroraGameManagement';
+import { deriveGoalkeeperIntelligence, type AuroraKeeperReadiness } from './auroraGoalkeeperIntelligence';
 
 export type AuroraDifficulty = 'Amateur' | 'Pro' | 'World Class';
 export type AuroraFormation = '4-3-3' | '4-4-2';
@@ -82,6 +83,7 @@ export class AuroraFootballEngine {
   private coordinationModes: [AuroraCoordinationMode, AuroraCoordinationMode] = ['support', 'support'];
   private matchThreatLevels: [AuroraMatchThreatLevel, AuroraMatchThreatLevel] = ['quiet', 'quiet'];
   private gamePlans: [AuroraGamePlan, AuroraGamePlan] = ['balanced', 'balanced'];
+  private keeperReadiness: [AuroraKeeperReadiness, AuroraKeeperReadiness] = ['set', 'set'];
 
   constructor(difficulty: AuroraDifficulty = 'Pro', formation: AuroraFormation = '4-4-2') {
     const available = FORMATIONS['11v11'];
@@ -197,8 +199,24 @@ export class AuroraFootballEngine {
         possession: world.possessionTeam === team,
         ballProgress,
       });
-      this.match.brains[team].profile = gameManagement.profile;
+      const keeperIntelligence = deriveGoalkeeperIntelligence(gameManagement.profile, keeperRatings, {
+        stamina: keeper?.stamina ?? 0.65,
+        danger: matchRead.intelligence.danger,
+        ballHeight: world.ball.pos.y,
+        opponent: this.opponentModels[team].read(),
+      });
+      this.match.brains[team].profile = keeperIntelligence.profile;
       this.match.brains[team].formation = gameManagement.formation;
+      if (announce && keeperIntelligence.intelligence.readiness !== this.keeperReadiness[team] && this.match.phase === 'playing') {
+        const club = team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
+        const messages: Record<AuroraKeeperReadiness, string> = {
+          set: 'goalkeeper returns to a set position.',
+          alert: 'goalkeeper raises alertness and adjusts for the attacking threat.',
+          emergency: 'goalkeeper enters emergency shot-readiness.',
+        };
+        this.pushEvent(club + ' ' + messages[keeperIntelligence.intelligence.readiness]);
+      }
+      this.keeperReadiness[team] = keeperIntelligence.intelligence.readiness;
       if (announce && matchRead.intelligence.level !== this.matchThreatLevels[team] && this.match.phase === 'playing') {
         const club = team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
         const descriptions: Record<AuroraMatchThreatLevel, string> = {
