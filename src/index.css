@@ -36,3 +36,7 @@
 
 /* Stage 2: player personality ratings and visible attribute comparison */
 .attribute-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;padding:4px 0 12px}.attribute-item{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 8px}.attribute-item span{font-size:7px;letter-spacing:1px;color:#91a393;font-weight:800}.attribute-item>b{font-size:8px;color:#dcebd9;font-variant-numeric:tabular-nums}.attribute-track{grid-column:1/-1;height:5px;background:#ffffff14;border-radius:8px;overflow:hidden}.attribute-track i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#6cbd56,#b8ed7b)}.squad-row em{white-space:nowrap}@media(max-width:560px){.attribute-grid{gap:8px 10px}.attribute-item span{font-size:6px}}
+
+/* Stage 3: expanded skill-move gesture pad */
+.touch-actions .touch-skill{min-height:50px;background:linear-gradient(110deg,#365c91,#25456e);border-color:#8db8ee66}.touch-skill small{line-height:1.35;text-align:center;max-width:100%;white-space:normal}.field-actions>span{line-height:1.5}
+@media(max-width:560px){.touch-controls{min-height:226px}.touch-actions .touch-skill{min-height:46px}.touch-skill small{font-size:5.5px;letter-spacing:0}}
