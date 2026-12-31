@@ -140,7 +140,7 @@ export function installPlayerAttributeEffects(match: Match): Map<number, PlayerA
       player.setAnim(Anim.Skill, 0.38);
       playerState.auroraSkillStyle = 1;
     } else if (move === 'roulette' || move === 'marseille') {
-      const turn = sideSign * (move === 'roulette' ? Math.PI * 1.55 : Math.PI * 1.15);
+      const turn = (move === 'roulette' ? sideSign : -sideSign) * Math.PI * 2;
       player.facing += turn;
       const outX = Math.cos(player.facing);
       const outZ = Math.sin(player.facing);
