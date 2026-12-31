@@ -40,7 +40,7 @@ export default function MobileControls({ onInputChange, onAction, leftHanded, on
     pointer.current = null;
     setStick({ x: 0, y: 0 });
     movement.current = { moveX: 0, moveZ: 0 };
-    onInputChange({ moveX: 0, moveZ: 0, sprint: false });
+    onInputChange({ moveX: 0, moveZ: 0, sprint: sprintHeld.current });
   };
 
   return (
