@@ -55,3 +55,5 @@ Stage 14 connects the upstream match's goal, replay and celebration states to AU
 - CI run 417 passed: frontend production build, TypeScript check, Worker bundle validation and Cloudflare Pages artifact packaging.
 - The two follow-up presentation features are committed separately after that passing checkpoint; their own CI run must pass before this full Stage 14 extension is considered verified.
 - Real Android device testing remains outstanding.
+
+- The highlights panel is mounted beneath the 3D match stage, outside the camera overlay container, so it remains readable and does not interfere with cinematic presentation controls.
