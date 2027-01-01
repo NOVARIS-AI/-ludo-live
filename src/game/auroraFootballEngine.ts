@@ -68,6 +68,17 @@ export interface AuroraSnapshot {
 const FIXED_DT = 1 / 120;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
+/** Keep analogue and keyboard movement consistent at the simulation boundary. */
+function normalizeMovement(x: number, z: number): { x: number; z: number } {
+  const safeX = Number.isFinite(x) ? x : 0;
+  const safeZ = Number.isFinite(z) ? z : 0;
+  const magnitude = Math.hypot(safeX, safeZ);
+  if (magnitude < 0.08) return { x: 0, z: 0 };
+  const limited = Math.min(1, magnitude);
+  const response = Math.pow(limited, 0.92) / magnitude;
+  return { x: clamp(safeX * response, -1, 1), z: clamp(safeZ * response, -1, 1) };
+}
+
 function mapDifficulty(value: AuroraDifficulty): Difficulty {
   if (value === 'Amateur') return 'easy';
   if (value === 'World Class') return 'hard';
@@ -305,8 +316,12 @@ export class AuroraFootballEngine {
     for (let index = 0; index < count; index += 1) {
       if (this.match.phase === 'replay') break;
       const input = emptyInput();
-      input.move.x = clamp(index === 0 && command.skill ? command.skill.x : command.moveX ?? 0, -1, 1);
-      input.move.z = clamp(index === 0 && command.skill ? command.skill.z : command.moveZ ?? 0, -1, 1);
+      const movement = normalizeMovement(
+        index === 0 && command.skill ? command.skill.x : command.moveX ?? 0,
+        index === 0 && command.skill ? command.skill.z : command.moveZ ?? 0,
+      );
+      input.move.x = movement.x;
+      input.move.z = movement.z;
       input.sprint = Boolean(command.sprint || (index === 0 && command.slide));
       input.passOnPress = true;
       input.shotOnPress = true;
