@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 export type MatchHighlight = {
   minute: number;
   text: string;
@@ -30,7 +28,7 @@ export default function MatchHighlights({ highlights, currentMinute }: Props) {
       </div>
       {highlights.length ? (
         <div className="highlights-track">
-          {highlights.map((item, index) => (
+          {highlights.map((item) => (
             <article className={'highlight-item highlight-' + item.kind} key={item.minute + '|' + item.text}>
               <span className="highlight-dot" aria-hidden="true" />
               <div className="highlight-copy">
