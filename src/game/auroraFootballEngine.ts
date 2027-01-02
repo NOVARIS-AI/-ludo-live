@@ -125,6 +125,32 @@ export class AuroraFootballEngine {
     }
 
     this.attributes = installPlayerAttributeEffects(this.match);
+    this.match.world.events.on('tackle', (event) => {
+      const tackler = this.match.world.players[event.tacklerId];
+      const victim = event.victimId === null ? null : this.match.world.players[event.victimId];
+      const club = tackler?.team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
+      const action = event.slide ? 'slide challenge' : 'standing tackle';
+      const outcome = event.won ? 'wins' : 'misses';
+      const victimText = victim ? ' against ' + (victim.team === 0 ? 'NOVARIS FC' : 'RIVALS FC') + ' #' + victim.number : '';
+      this.pushEvent(club + ' #' + (tackler?.number ?? event.tacklerId + 1) + ' ' + outcome + ' a ' + action + victimText + '.');
+    });
+    this.match.world.events.on('foul', (event) => {
+      const offender = this.match.world.players[event.offenderId];
+      const victim = this.match.world.players[event.victimId];
+      const club = offender?.team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
+      this.pushEvent('Foul: ' + club + ' #' + (offender?.number ?? event.offenderId + 1) + ' challenges ' + (victim?.team === 0 ? 'NOVARIS FC' : 'RIVALS FC') + ' #' + (victim?.number ?? event.victimId + 1) + '.');
+    });
+    this.match.world.events.on('save', (event) => {
+      const keeper = this.match.world.players[event.keeperId];
+      const club = keeper?.team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
+      this.pushEvent(club + ' goalkeeper ' + (event.caught ? 'claims' : 'parries') + ' the shot.');
+    });
+    this.match.world.events.on('deflect', (event) => {
+      if (event.speed < 7) return;
+      const player = this.match.world.players[event.playerId];
+      const club = player?.team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
+      this.pushEvent(club + ' #' + (player?.number ?? event.playerId + 1) + ' blocks a fast ball.');
+    });
     this.match.world.events.on('kick', (event) => {
       const attacker = this.match.world.players[event.playerId];
       const lastKick = this.match.world.lastKick;
