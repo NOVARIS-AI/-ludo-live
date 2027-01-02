@@ -9,6 +9,7 @@ Stage 15 begins by making player input deterministic and responsive before expan
 - Reset and full-time clear queued actions so stale input cannot leak into a new match.
 - The simulation boundary sanitises non-finite movement values, applies a small radial dead zone and normalises diagonal input. Keyboard, touch and programmatic input therefore share the same bounded movement path.
 - A gentle response curve preserves low-speed control while keeping full-stick movement responsive.
+- The match feed now reports successful and missed standing/slide tackles, fouls, goalkeeper claims/parries and significant player deflections using the upstream simulation's authoritative events. It does not invent contact outcomes or replace the rules engine.
 
 ## Manual acceptance checklist
 
