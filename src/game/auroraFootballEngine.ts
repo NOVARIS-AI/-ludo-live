@@ -145,6 +145,24 @@ export class AuroraFootballEngine {
       const club = keeper?.team === 0 ? 'NOVARIS FC' : 'RIVALS FC';
       this.pushEvent(club + ' goalkeeper ' + (event.caught ? 'claims' : 'parries') + ' the shot.');
     });
+    // Better close control: skilled players can take the next dribble touch sooner,
+    // with a small additional benefit when a defender is applying immediate pressure.
+    // The upstream world still owns touch selection, ball motion and all contact rules.
+    this.match.world.events.on('touch', (event) => {
+      const player = this.match.world.players[event.playerId];
+      const stats = this.attributes.get(event.playerId);
+      if (!player || !stats || player.team !== 0) return;
+      let nearestDefender = Infinity;
+      for (const opponent of this.match.world.players) {
+        if (opponent.team === player.team || opponent.sentOff) continue;
+        nearestDefender = Math.min(nearestDefender, Math.hypot(opponent.pos.x - player.pos.x, opponent.pos.z - player.pos.z));
+      }
+      const underPressure = nearestDefender < 2.2;
+      const controlSkill = clamp((stats.ballControl - 45) / 55, 0, 1);
+      const pressureAssist = underPressure ? 0.018 * controlSkill : 0;
+      const softTouchBonus = event.soft ? 0.012 * controlSkill : 0;
+      player.touchCooldown = Math.max(0.085, player.touchCooldown - 0.035 * controlSkill - pressureAssist - softTouchBonus);
+    });
     this.match.world.events.on('deflect', (event) => {
       if (event.speed < 7) return;
       const player = this.match.world.players[event.playerId];
