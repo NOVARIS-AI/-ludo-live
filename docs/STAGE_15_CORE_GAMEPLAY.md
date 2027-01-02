@@ -27,3 +27,11 @@ These checks require a running browser build and, for the final mobile checks, a
 ## Quality boundary
 
 A successful TypeScript/build check proves integration, not commercial-game quality. The above gameplay checks must be completed before Stage 15 is marked fully verified. No proprietary Dream League Soccer code, assets, branding or player likenesses are used.
+
+
+## Skilled close-control dribbling (implemented)
+
+- Home-team player ball-control ratings now tune the dribble-touch cooldown after an authoritative upstream touch event.
+- Higher ball-control ratings allow the next close-control touch sooner; a soft touch and nearby defender provide small bounded adjustments.
+- The Open Clutch XI world remains authoritative for touch selection, ball movement, collisions, possession, fouls and rules. No upstream simulation source was modified.
+- Manual acceptance: compare low/high ball-control players in repeated controlled dribbles; verify that high-control players retain closer touches without teleporting the ball, bypassing collision rules, or making sprint dribbling unrealistically fast. Repeat with a defender within 2.2m and confirm the pressure adjustment is subtle.
